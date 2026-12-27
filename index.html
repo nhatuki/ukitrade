@@ -1,517 +1,1433 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI MASTER V7.30 - BTC ONLY (MT5 Candlestick)</title>
+  <title>AI MASTER V7.30 — BTC ONLY Dashboard & Paper Simulator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
   <style>
-    :root {
-      --bg: #0b1017;
-      --panel: #121a24;
-      --panel-2: #182330;
-      --text: #e6edf3;
-      --muted: #8fa1b3;
-      --accent: #22c55e;
-      --danger: #ef4444;
-      --warn: #f59e0b;
-      --border: #243344;
+    body {
+      background-color: #090d16;
+      color: #e5e7eb;
+      overflow-x: hidden;
     }
-    * { box-sizing: border-box; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
-    .wrap { max-width: 1320px; margin: 0 auto; display: grid; gap: 14px; }
-    .topbar {
-      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
-      background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px;
+    .panel {
+      background: linear-gradient(180deg, rgba(17, 24, 39, 0.92) 0%, rgba(12, 18, 30, 0.96) 100%);
+      border: 1px solid rgba(51, 65, 85, 0.65);
     }
-    .title { font-size: 16px; font-weight: 700; }
-    .badge { padding: 4px 10px; border-radius: 999px; font-size: 12px; background: var(--panel-2); border: 1px solid var(--border); }
-    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    button, input, select {
-      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
-      border-radius: 8px; padding: 7px 11px; font-size: 12px;
+    .mono-num {
+      font-variant-numeric: tabular-nums;
     }
-    button { cursor: pointer; font-weight: 600; }
-    button:hover { border-color: #4b6b8c; }
-    button.primary { background: #166534; border-color: #22c55e; }
-    button.warn { background: #78350f; border-color: #f59e0b; }
-    .grid-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
-    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
-    .kpi-label { font-size: 11px; color: var(--muted); text-transform: uppercase; }
-    .kpi-val { font-size: 20px; font-weight: 700; margin-top: 4px; }
-    .good { color: var(--accent); }
-    .bad { color: var(--danger); }
-    .main-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 12px; }
-    @media (max-width: 980px) { .main-grid { grid-template-columns: 1fr; } }
-    canvas { width: 100%; height: 360px; background: #090e14; border: 1px solid var(--border); border-radius: 8px; display: block; }
-    table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    th, td { padding: 6px 8px; border-bottom: 1px solid #1d2a38; text-align: left; }
-    th { color: var(--muted); position: sticky; top: 0; background: var(--panel); }
-    .scroll { max-height: 490px; overflow: auto; }
-    .log { max-height: 220px; overflow: auto; font-size: 12px; line-height: 1.5; white-space: pre-wrap; color: #b8c7d9; }
-    .row-flex { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+    canvas.chart-canvas {
+      display: block;
+      width: 100%;
+      height: 320px;
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0b1120; }
+    ::-webkit-scrollbar-thumb { background: #263349; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3b4f70; }
   </style>
 </head>
-<body>
-  <div class="wrap">
-    <div class="topbar">
-      <div>
-        <div class="title">AI MASTER V7.30 — BTC ONLY (MT5 CANDLESTICK)</div>
-        <div class="badge" id="statusBadge">TRANG THAI: DANG KHOI DONG</div>
+<body class="min-h-screen font-sans antialiased">
+  <!-- Banner cảnh báo Paper Trading / GitHub Pages -->
+  <div class="bg-amber-500/10 border-b border-amber-400/30 text-amber-200 text-xs sm:text-sm px-4 py-2.5">
+    <div class="max-w-[1440px] mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div class="flex items-start sm:items-center gap-2">
+        <span class="inline-flex items-center px-2 py-0.5 rounded bg-amber-400/20 text-amber-300 font-semibold text-xs shrink-0">PAPER TRADING</span>
+        <span>
+          Bản mô phỏng &amp; giám sát trên GitHub Pages dùng dữ liệu trực tiếp <strong>Binance BTCUSDT</strong>. Trình duyệt không thể đặt lệnh thật trực tiếp lên tài khoản MT5; trạng thái được lưu tự động trong <code class="text-amber-100">localStorage</code>.
+        </span>
       </div>
-      <div class="controls">
-        <select id="symbolSelect">
-          <option value="BTCUSD" selected>BTCUSD (Binance WS BTCUSDT)</option>
-          <option value="BTCUSDC">BTCUSDC (Binance WS BTCUSDC)</option>
-          <option value="XAUUSD">XAUUSD (Test Chan Cam)</option>
-        </select>
-        <select id="tfSelect">
-          <option value="60">M1</option>
-          <option value="300" selected>M5</option>
-          <option value="900">M15</option>
-          <option value="3600">H1</option>
-        </select>
-        <button id="btnToggleFeed" class="primary">Ket noi Binance WS</button>
-        <button id="btnSimTick">Sim 1 Tick</button>
-        <button id="btnBoostScore" class="warn">Test BuyScore +25</button>
-        <button id="btnTestProfit" class="warn">Test Profit +85$</button>
-        <button id="btnReset">Reset</button>
+      <div id="feedStatus" class="flex items-center gap-2 text-xs font-mono shrink-0">
+        <span id="feedDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+        <span id="feedText">Đang kết nối...</span>
       </div>
     </div>
+  </div>
 
-    <div class="grid-kpi">
-      <div class="card"><div class="kpi-label">Price (Mid)</div><div class="kpi-val" id="kpiPrice">-</div></div>
-      <div class="card"><div class="kpi-label">Profit / Target</div><div class="kpi-val" id="kpiProfit">0.00 / +80$</div></div>
-      <div class="card"><div class="kpi-label">BuyScore / 110</div><div class="kpi-val good" id="kpiBuy">0.0</div></div>
-      <div class="card"><div class="kpi-label">SellScore / 110</div><div class="kpi-val bad" id="kpiSell">0.0</div></div>
-      <div class="card"><div class="kpi-label">Anchor Buy</div><div class="kpi-val" id="kpiAnchor">N/A</div></div>
-      <div class="card"><div class="kpi-label">Chu ky 300s / Vi the</div><div class="kpi-val" id="kpiCycle">0/20 | 0</div></div>
-    </div>
-
-    <div class="main-grid">
-      <div class="card">
-        <div class="row-flex">
-          <span class="badge">Balance: <strong id="balTxt">1500.00</strong></span>
-          <span class="badge">Equity: <strong id="eqTxt">1500.00</strong></span>
-          <span class="badge">Confidence: <strong id="confTxt">0.0%</strong></span>
-          <label class="badge">AutoTrade <input type="checkbox" id="chkAuto" checked /></label>
-          <label class="badge">Profit TP ($): <input type="number" id="inpTP" value="80" step="1" style="width:70px" /></label>
+  <div class="max-w-[1440px] mx-auto px-3 sm:px-5 py-4 space-y-4">
+    <!-- Header thị trường -->
+    <header class="panel rounded-xl p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 shadow-lg">
+      <div class="space-y-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">AI MASTER V7.30</h1>
+          <span class="px-2 py-0.5 text-xs font-mono rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">BTC ONLY · 35 TOOLS / 110</span>
+          <span id="statusBadge" class="px-2.5 py-0.5 text-xs font-mono rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">DANG KHOI DONG</span>
         </div>
-        <canvas id="chart" width="920" height="360"></canvas>
-        <div style="margin-top:10px">
-          <div class="kpi-label" style="margin-bottom:6px">Vi the dang mo</div>
-          <div class="scroll" style="max-height:170px">
-            <table>
-              <thead><tr><th>ID</th><th>Side</th><th>Lot</th><th>Entry</th><th>Profit</th></tr></thead>
-              <tbody id="posBody"></tbody>
+        <p class="text-xs text-slate-400">
+          Không dùng ANCHOR BUY · Chênh điểm (±10) · Lưới bước giá liên tục theo chu kỳ · Chốt cụm lợi nhuận USD · Lưu <code class="text-slate-300">localStorage</code>
+        </p>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-right">
+        <div class="bg-slate-900/80 border border-slate-800 rounded-lg px-3 py-2">
+          <div class="text-[11px] uppercase tracking-wider text-slate-400 text-left">Giá BTCUSDT</div>
+          <div id="hdrPrice" class="text-base sm:text-lg font-mono font-semibold text-white mono-num">--</div>
+          <div id="hdrChange" class="text-[11px] font-mono text-slate-400 mono-num">--</div>
+        </div>
+        <div class="bg-slate-900/80 border border-slate-800 rounded-lg px-3 py-2">
+          <div class="text-[11px] uppercase tracking-wider text-slate-400 text-left">Spread ước tính</div>
+          <div id="hdrSpread" class="text-base sm:text-lg font-mono font-semibold text-slate-200 mono-num">--</div>
+          <div id="hdrStepAnchor" class="text-[11px] font-mono text-cyan-300 mono-num">STEP ANCHOR: N/A</div>
+        </div>
+        <div class="bg-slate-900/80 border border-slate-800 rounded-lg px-3 py-2">
+          <div class="text-[11px] uppercase tracking-wider text-slate-400 text-left">Vol 24h (BTC)</div>
+          <div id="hdrVolume" class="text-base sm:text-lg font-mono font-semibold text-slate-200 mono-num">--</div>
+          <div id="hdrCycleTimer" class="text-[11px] font-mono text-amber-300 mono-num">Chu kỳ: --s</div>
+        </div>
+        <div class="bg-slate-900/80 border border-slate-800 rounded-lg px-3 py-2">
+          <div class="text-[11px] uppercase tracking-wider text-slate-400 text-left">Lợi nhuận cụm</div>
+          <div id="hdrProfit" class="text-base sm:text-lg font-mono font-semibold text-emerald-400 mono-num">$0.00</div>
+          <div id="hdrProfitTarget" class="text-[11px] font-mono text-slate-400 mono-num">Mục tiêu: +$80</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Hàng KPI Score -->
+    <section class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+      <div class="panel rounded-xl p-3.5">
+        <div class="text-xs text-slate-400">BUY SCORE / 110</div>
+        <div id="kpiBuyScore" class="text-2xl font-mono font-bold text-emerald-400 mono-num mt-1">0.0</div>
+        <div class="w-full bg-slate-800 h-1.5 rounded-full mt-2 overflow-hidden">
+          <div id="barBuyScore" class="bg-emerald-400 h-full transition-all duration-300" style="width:0%"></div>
+        </div>
+      </div>
+      <div class="panel rounded-xl p-3.5">
+        <div class="text-xs text-slate-400">SELL SCORE / 110</div>
+        <div id="kpiSellScore" class="text-2xl font-mono font-bold text-rose-400 mono-num mt-1">0.0</div>
+        <div class="w-full bg-slate-800 h-1.5 rounded-full mt-2 overflow-hidden">
+          <div id="barSellScore" class="bg-rose-400 h-full transition-all duration-300" style="width:0%"></div>
+        </div>
+      </div>
+      <div class="panel rounded-xl p-3.5">
+        <div class="text-xs text-slate-400">DIFF (B - S)</div>
+        <div id="kpiDiff" class="text-2xl font-mono font-bold text-white mono-num mt-1">0.0</div>
+        <div id="kpiDiffHint" class="text-[11px] text-slate-400 mt-1.5 font-mono">BUY ≥ +10 | SELL ≤ -10</div>
+      </div>
+      <div class="panel rounded-xl p-3.5">
+        <div class="text-xs text-slate-400">CONFIDENCE</div>
+        <div id="kpiConfidence" class="text-2xl font-mono font-bold text-sky-300 mono-num mt-1">0.0%</div>
+        <div id="kpiAvailTools" class="text-[11px] text-slate-400 mt-1.5 font-mono">0 / 35 công cụ</div>
+      </div>
+      <div class="panel rounded-xl p-3.5 col-span-2 lg:col-span-1">
+        <div class="text-xs text-slate-400">VỊ THẾ / CHU KỲ</div>
+        <div id="kpiPositions" class="text-2xl font-mono font-bold text-amber-300 mono-num mt-1">0</div>
+        <div id="kpiCycleCap" class="text-[11px] text-slate-400 mt-1.5 font-mono">Chu kỳ: 0 / 20 lệnh</div>
+      </div>
+    </section>
+
+    <!-- Main Grid: Chart + Inputs/Engine -->
+    <section class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+      <!-- Chart & Positions/Logs -->
+      <div class="xl:col-span-8 space-y-4">
+        <div class="panel rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <h2 class="text-sm font-semibold text-white">Biểu đồ nến BTCUSDT</h2>
+              <div class="inline-flex rounded-lg bg-slate-900 p-0.5 border border-slate-700/80">
+                <button data-tf="5m" class="tf-btn px-2.5 py-1 text-xs font-mono rounded-md bg-emerald-500/20 text-emerald-300 font-semibold">M5</button>
+                <button data-tf="15m" class="tf-btn px-2.5 py-1 text-xs font-mono rounded-md text-slate-400 hover:text-white">M15</button>
+                <button data-tf="1h" class="tf-btn px-2.5 py-1 text-xs font-mono rounded-md text-slate-400 hover:text-white">H1</button>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btnRefreshNow" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+                Quét ngay
+              </button>
+              <button id="btnCloseAllSim" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition">
+                Đóng cụm lệnh
+              </button>
+            </div>
+          </div>
+          <div class="relative rounded-lg overflow-hidden border border-slate-800 bg-[#070b14]">
+            <canvas id="priceChart" class="chart-canvas"></canvas>
+          </div>
+          <div id="statusLine" class="text-xs font-mono text-slate-300 bg-slate-900/70 border border-slate-800 rounded-lg px-3 py-2">
+            TRẠNG THÁI: Đang khởi tạo...
+          </div>
+        </div>
+
+        <!-- Vị thế đang mở -->
+        <div class="panel rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-white">Vị thế Paper đang mở</h2>
+            <span id="openPosCount" class="text-xs font-mono text-slate-400">0 lệnh</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs font-mono text-left">
+              <thead class="text-slate-400 border-b border-slate-800">
+                <tr>
+                  <th class="py-2 pr-2">ID</th>
+                  <th class="py-2 px-2">Hướng</th>
+                  <th class="py-2 px-2">Lot</th>
+                  <th class="py-2 px-2">Entry</th>
+                  <th class="py-2 px-2">SL</th>
+                  <th class="py-2 px-2">TP</th>
+                  <th class="py-2 px-2">Nguồn</th>
+                  <th class="py-2 pl-2 text-right">P&amp;L (USD)</th>
+                </tr>
+              </thead>
+              <tbody id="positionsBody" class="divide-y divide-slate-800/70">
+                <tr><td colspan="8" class="py-4 text-center text-slate-500">Chưa có vị thế mở</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Nhật ký lệnh & sự kiện -->
+        <div class="panel rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm font-semibold text-white">Nhật ký lệnh &amp; chu kỳ</h2>
+            <div class="flex items-center gap-2">
+              <button id="btnExportCsv" class="px-2.5 py-1 text-xs rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+                Xuất CSV
+              </button>
+              <button id="btnResetState" class="px-2.5 py-1 text-xs rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30">
+                Reset mô phỏng
+              </button>
+            </div>
+          </div>
+          <div class="overflow-x-auto max-h-64 overflow-y-auto">
+            <table class="w-full text-xs font-mono text-left">
+              <thead class="text-slate-400 border-b border-slate-800 sticky top-0 bg-slate-950">
+                <tr>
+                  <th class="py-2 pr-2">Thời gian</th>
+                  <th class="py-2 px-2">Sự kiện</th>
+                  <th class="py-2 px-2">Chi tiết</th>
+                  <th class="py-2 pl-2 text-right">P&amp;L</th>
+                </tr>
+              </thead>
+              <tbody id="logsBody" class="divide-y divide-slate-800/70">
+                <tr><td colspan="4" class="py-4 text-center text-slate-500">Chưa có nhật ký</td></tr>
+              </tbody>
             </table>
           </div>
         </div>
       </div>
 
-      <div class="card">
-        <div class="kpi-label" style="margin-bottom:6px">35 Cong cu (Scale 110)</div>
-        <div class="scroll">
-          <table>
-            <thead><tr><th>#</th><th>Cong cu</th><th>Tin hieu</th></tr></thead>
-            <tbody id="toolsBody"></tbody>
-          </table>
+      <!-- Inputs MQL5 -->
+      <aside class="xl:col-span-4 panel rounded-xl p-4 space-y-4 h-fit">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+          <h2 class="text-sm font-semibold text-white">Inputs (Khớp MQL5 V7.30)</h2>
+          <button id="btnDefaultInputs" class="text-xs text-sky-400 hover:text-sky-300">Mặc định</button>
         </div>
-      </div>
-    </div>
 
-    <div class="card">
-      <div class="kpi-label" style="margin-bottom:6px">Nhat ky hoat dong</div>
-      <div class="log" id="logBox"></div>
-    </div>
+        <div class="grid grid-cols-2 gap-2.5 text-xs">
+          <label class="flex items-center gap-2 bg-slate-900/80 border border-slate-800 rounded-lg px-3 py-2 cursor-pointer">
+            <input id="inpAutoTrading" type="checkbox" class="rounded accent-emerald-500" />
+            <span>AutoTrading</span>
+          </label>
+          <label class="flex items-center gap-2 bg-slate-900/80 border border-slate-800 rounded-lg px-3 py-2 cursor-pointer">
+            <input id="inpUseSessionFilter" type="checkbox" class="rounded accent-emerald-500" />
+            <span>Lọc phiên</span>
+          </label>
+          <label class="flex items-center gap-2 bg-slate-900/80 border border-slate-800 rounded-lg px-3 py-2 cursor-pointer">
+            <input id="inpEnableBuy" type="checkbox" class="rounded accent-emerald-500" />
+            <span>EnableBuy</span>
+          </label>
+          <label class="flex items-center gap-2 bg-slate-900/80 border border-slate-800 rounded-lg px-3 py-2 cursor-pointer">
+            <input id="inpEnableSell" type="checkbox" class="rounded accent-emerald-500" />
+            <span>EnableSell</span>
+          </label>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 text-xs">
+          <div>
+            <label class="block text-slate-400 mb-1">UpdateSeconds</label>
+            <input id="inpUpdateSeconds" type="number" min="10" step="10" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 font-mono text-white" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">ProfitTakeProfitUSD</label>
+            <input id="inpProfitTakeProfitUSD" type="number" min="1" step="1" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 font-mono text-white" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">BTCBuyScoreTrigger</label>
+            <input id="inpBTCBuyScoreTrigger" type="number" min="0" step="0.5" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 font-mono text-white" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">BTCSellScoreTrigger</label>
+            <input id="inpBTCSellScoreTrigger" type="number" min="0" step="0.5" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 font-mono text-white" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">BTCStepUSD (Lưới)</label>
+            <input id="inpBTCStepUSD" type="number" min="0.1" step="0.5" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 font-mono text-white" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">BTCGridLot</label>
+            <input id="inpBTCGridLot" type="number" min="0.001" step="0.01" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 font-mono text-white" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">BTCMaxOrdersPerCycle</label>
+            <input id="inpBTCMaxOrdersPerCycle" type="number" min="1" max="200" step="1" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 font-mono text-white" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">BTCStopATRMultiplier</label>
+            <input id="inpBTCStopATRMultiplier" type="number" min="0.2" step="0.1" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 font-mono text-white" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">BTCTakeProfitRR</label>
+            <input id="inpBTCTakeProfitRR" type="number" min="0.1" step="0.1" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 font-mono text-white" />
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <div>
+              <label class="block text-slate-400 mb-1">Giờ mở</label>
+              <input id="inpSessionStartHour" type="number" min="0" max="23" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 font-mono text-white" />
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">Giờ đóng</label>
+              <input id="inpSessionEndHour" type="number" min="0" max="23" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 font-mono text-white" />
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-1.5 text-xs">
+          <div class="text-slate-400 font-medium">Xác nhận đa khung (MTF)</div>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="flex items-center gap-2 bg-slate-900/70 border border-slate-800 rounded-lg px-2.5 py-1.5">
+              <input id="inpUseM15Confirmation" type="checkbox" class="accent-sky-400" />
+              <span>M15</span>
+            </label>
+            <label class="flex items-center gap-2 bg-slate-900/70 border border-slate-800 rounded-lg px-2.5 py-1.5">
+              <input id="inpUseH1Confirmation" type="checkbox" class="accent-sky-400" />
+              <span>H1</span>
+            </label>
+            <label class="flex items-center gap-2 bg-slate-900/70 border border-slate-800 rounded-lg px-2.5 py-1.5">
+              <input id="inpUseH4Confirmation" type="checkbox" class="accent-sky-400" />
+              <span>H4</span>
+            </label>
+            <label class="flex items-center gap-2 bg-slate-900/70 border border-slate-800 rounded-lg px-2.5 py-1.5">
+              <input id="inpUseD1Confirmation" type="checkbox" class="accent-sky-400" />
+              <span>D1</span>
+            </label>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- Bảng 35 công cụ -->
+    <section class="panel rounded-xl p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-sm font-semibold text-white">Bảng tín hiệu 35 công cụ (10 nhóm trọng số · Thang 110)</h2>
+        <span class="text-xs font-mono text-slate-400">20+20+15+10+12+8+10+10+10+10 = 110</span>
+      </div>
+      <div id="toolsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-2 text-xs font-mono"></div>
+    </section>
   </div>
 
   <script>
-    const TOTAL_TOOLS = 35;
-    const GROUP_WEIGHTS = [20, 20, 15, 10, 12, 8, 10, 10, 10, 10];
-    const GROUP_START   = [0,  5,  10, 14, 18, 21, 25, 28, 32, 23];
-    const GROUP_COUNT   = [5,  5,  4,  4,  3,  2,  3,  4,  1,  2];
-    const TOOL_NAMES = [
-      "EMA 9/21", "EMA 50", "EMA 200", "ADX + DI", "SUPERTREND (APPROX)",
-      "RSI", "MACD", "STOCHASTIC", "CCI", "MOMENTUM",
-      "BOLLINGER BANDS", "ATR VOLATILITY", "KELTNER CHANNEL", "DONCHIAN CHANNEL",
-      "TICK VOLUME", "OBV", "MFI", "VWAP (TICK VOLUME)",
-      "SUPPORT / RESISTANCE", "BREAKOUT", "CANDLE PATTERN",
-      "HH / HL / LH / LL", "BOS / CHOCH (APPROX)",
-      "SPREAD FILTER", "ATR QUALITY",
-      "BB SQUEEZE", "ATR PERCENTILE", "CHOPPINESS INDEX",
-      "SESSION HIGH/LOW", "ROUND NUMBER ZONE", "PIN / INSIDE BAR", "FVG APPROX",
-      "HTF CONSENSUS", "SESSION FILTER", "TICK VELOCITY"
-    ];
+    (() => {
+      'use strict';
 
-    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-    const dir = (v) => (v > 0 ? 1 : v < 0 ? -1 : 0);
+      // ================================================================
+      // CONSTANTS & DEFAULT INPUTS (MATCHING MQL5 V7.30)
+      // ================================================================
+      const STORAGE_KEY = 'AIM730_GITHUB_STATE_V1';
+      const TOTAL_TOOLS = 35;
 
-    function emaSeries(values, period) {
-      const k = 2 / (period + 1);
-      let ema = values[0];
-      for (let i = 1; i < values.length; i++) ema = values[i] * k + ema * (1 - k);
-      return ema;
-    }
-    function avgRange(rates, start, count) {
-      let s = 0, n = 0;
-      for (let i = start; i < start + count && i < rates.length; i++) { s += rates[i].high - rates[i].low; n++; }
-      return n ? s / n : 0;
-    }
-    function highestHigh(rates, start, count) {
-      let m = -Infinity;
-      for (let i = start; i < start + count && i < rates.length; i++) if (rates[i].high > m) m = rates[i].high;
-      return m;
-    }
-    function lowestLow(rates, start, count) {
-      let m = Infinity;
-      for (let i = start; i < start + count && i < rates.length; i++) if (rates[i].low < m) m = rates[i].low;
-      return m;
-    }
+      const TOOL_NAMES = [
+        'EMA 9/21', 'EMA 50', 'EMA 200', 'ADX + DI', 'SUPERTREND (APPROX)',
+        'RSI', 'MACD', 'STOCHASTIC', 'CCI', 'MOMENTUM',
+        'BOLLINGER BANDS', 'ATR VOLATILITY', 'KELTNER CHANNEL', 'DONCHIAN CHANNEL',
+        'TICK VOLUME', 'OBV', 'MFI', 'VWAP (TICK VOLUME)',
+        'SUPPORT / RESISTANCE', 'BREAKOUT', 'CANDLE PATTERN',
+        'HH / HL / LH / LL', 'BOS / CHOCH (APPROX)',
+        'SPREAD FILTER', 'ATR QUALITY',
+        'BB SQUEEZE', 'ATR PERCENTILE', 'CHOPPINESS INDEX',
+        'SESSION HIGH/LOW', 'ROUND NUMBER ZONE', 'PIN / INSIDE BAR', 'FVG APPROX',
+        'HTF CONSENSUS', 'SESSION FILTER', 'TICK VELOCITY'
+      ];
 
-    class AIMasterBTCWebEngine {
-      constructor() {
-        this.cfg = {
-          symbol: "BTCUSD", magicNumber: 7302026, updateSeconds: 300,
-          autoTrading: true, enableBuy: true, enableSell: true,
-          profitTakeProfitUSD: 80, btcBuyDeltaTrigger: 20, btcStepUSD: 1,
-          btcGridLot: 0.01, btcMaxOrdersPerCycle: 20, btcRoundNumberStep: 500,
-          btcMaxSpreadPoints: 0, btcMaxTickSpreadRatio: 2.0, pointSize: 0.01,
-          useSessionFilter: true, sessionStartHour: 0, sessionEndHour: 23
-        };
-        this.reset();
-      }
-      reset() {
-        this.signals = Array(TOTAL_TOOLS).fill(0);
-        this.available = Array(TOTAL_TOOLS).fill(false);
-        this.buyScore = 0; this.sellScore = 0; this.confidence = 0;
-        this.cycleAnchorBuyScore = 0; this.hasCycleAnchorScore = false;
-        this.currentCycleTime = 0; this.cycleOrdersOpened = 0;
-        this.lastGridBuyAnchor = 0; this.lastGridSellAnchor = 0;
-        this.profitBatchClosed = false; this.positions = [];
-        this.balance = 1500; this.equity = 1500; this.seq = 1; this.scoreOffset = 0;
-        this.statusText = "DANG CHAY";
-      }
-      isBTCSymbol() {
-        const s = (this.cfg.symbol || "").toUpperCase();
-        return s.includes("BTCUSD") || s.includes("BTCUSDC");
-      }
-      syncCycleSlots(nowSec) {
-        const sec = Math.max(1, this.cfg.updateSeconds);
-        const cycleNow = Math.floor(nowSec / sec) * sec;
-        if (cycleNow !== this.currentCycleTime) {
-          this.currentCycleTime = cycleNow; this.cycleOrdersOpened = 0;
-          this.hasCycleAnchorScore = false; this.cycleAnchorBuyScore = 0;
+      const GROUP_WEIGHTS = [20, 20, 15, 10, 12, 8, 10, 10, 10, 10];
+      const GROUP_START   = [0,  5,  10, 14, 18, 21, 25, 28, 32, 23];
+      const GROUP_COUNT   = [5,  5,  4,  4,  3,  2,  3,  4,  1,  2];
+
+      const DEFAULT_INPUTS = {
+        UpdateSeconds: 300,
+        AutoTrading: true,
+        EnableBuy: true,
+        EnableSell: true,
+        ProfitTakeProfitUSD: 80.0,
+        BTCBuyScoreTrigger: 10.0,
+        BTCSellScoreTrigger: 10.0,
+        BTCStepUSD: 1.0,
+        BTCGridLot: 0.01,
+        BTCMaxOrdersPerCycle: 20,
+        BTCStopATRMultiplier: 2.0,
+        BTCTakeProfitRR: 1.2,
+        UseM15Confirmation: true,
+        UseH1Confirmation: true,
+        UseH4Confirmation: true,
+        UseD1Confirmation: true,
+        UseSessionFilter: true,
+        SessionStartHour: 7,
+        SessionEndHour: 23
+      };
+
+      const ENDPOINTS = [
+        'https://api.binance.com/api/v3',
+        'https://data-api.binance.vision/api/v3'
+      ];
+
+      // ================================================================
+      // STATE
+      // ================================================================
+      const state = {
+        inputs: { ...DEFAULT_INPUTS },
+        chartTF: '5m',
+        klines: { '5m': [], '15m': [], '1h': [], '4h': [], '1d': [] },
+        ticker: { price: 0, changePct: 0, volume24h: 0, spread: 0 },
+        scores: { buy: 0, sell: 0, diff: 0, confidence: 0, avail: 0, atr: 0 },
+        tools: Array.from({ length: TOTAL_TOOLS }, () => ({ signal: 0, available: false })),
+        cycleId: 0,
+        cycleOrdersOpened: 0,
+        stepGridAnchor: 0,
+        profitBatchClosed: false,
+        realizedPnL: 0,
+        nextOrderId: 1,
+        positions: [],
+        logs: [],
+        statusText: 'DANG KHOI DONG',
+        lastEngineRunMs: 0
+      };
+
+      let ws = null;
+      let activeBaseUrl = ENDPOINTS[0];
+
+      // ================================================================
+      // STORAGE & HELPERS
+      // ================================================================
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed.inputs) state.inputs = { ...DEFAULT_INPUTS, ...parsed.inputs };
+          if (typeof parsed.cycleId === 'number') state.cycleId = parsed.cycleId;
+          if (typeof parsed.cycleOrdersOpened === 'number') state.cycleOrdersOpened = parsed.cycleOrdersOpened;
+          if (typeof parsed.stepGridAnchor === 'number') state.stepGridAnchor = parsed.stepGridAnchor;
+          if (typeof parsed.profitBatchClosed === 'boolean') state.profitBatchClosed = parsed.profitBatchClosed;
+          if (typeof parsed.realizedPnL === 'number') state.realizedPnL = parsed.realizedPnL;
+          if (typeof parsed.nextOrderId === 'number') state.nextOrderId = parsed.nextOrderId;
+          if (Array.isArray(parsed.positions)) state.positions = parsed.positions;
+          if (Array.isArray(parsed.logs)) state.logs = parsed.logs.slice(0, 200);
+        } catch (err) {
+          console.warn('Load state error:', err);
         }
-        return Math.max(0, this.cfg.btcMaxOrdersPerCycle - this.cycleOrdersOpened);
       }
-      markToMarket(midPrice) {
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            inputs: state.inputs,
+            cycleId: state.cycleId,
+            cycleOrdersOpened: state.cycleOrdersOpened,
+            stepGridAnchor: state.stepGridAnchor,
+            profitBatchClosed: state.profitBatchClosed,
+            realizedPnL: state.realizedPnL,
+            nextOrderId: state.nextOrderId,
+            positions: state.positions,
+            logs: state.logs.slice(0, 200)
+          }));
+        } catch (err) {
+          console.warn('Save state error:', err);
+        }
+      }
+
+      function addLog(event, detail, pnl = null) {
+        const now = new Date();
+        const time = now.toTimeString().slice(0, 8);
+        state.logs.unshift({ time, event, detail, pnl });
+        if (state.logs.length > 200) state.logs.length = 200;
+      }
+
+      function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+      function dir(v) { return v > 0 ? 1 : (v < 0 ? -1 : 0); }
+
+      // ================================================================
+      // INDICATOR MATH (CLIENT-SIDE)
+      // ================================================================
+      function calcEMAArray(values, period) {
+        if (!values || values.length < period) return [];
+        const k = 2 / (period + 1);
+        const out = new Array(values.length);
         let sum = 0;
-        for (const p of this.positions) {
-          const diff = p.side === "BUY" ? (midPrice - p.entry) : (p.entry - midPrice);
-          p.profit = diff * p.lot;
-          sum += p.profit;
+        for (let i = 0; i < period; i++) sum += values[i];
+        out[period - 1] = sum / period;
+        for (let i = period; i < values.length; i++) {
+          out[i] = values[i] * k + out[i - 1] * (1 - k);
         }
-        this.equity = this.balance + sum;
-        return sum;
+        return out;
       }
-      closeAllBuySellPositions(logFn) {
-        if (!this.positions.length) return;
-        const closedSum = this.positions.reduce((a, p) => a + p.profit, 0);
-        this.balance += closedSum;
-        const count = this.positions.length;
-        this.positions = []; this.equity = this.balance;
-        this.lastGridBuyAnchor = 0; this.lastGridSellAnchor = 0;
-        this.hasCycleAnchorScore = false; this.cycleAnchorBuyScore = 0; this.cycleOrdersOpened = 0;
-        logFn(`CHOT LOI: Dong ${count} lenh BUY/SELL (${closedSum >= 0 ? "+" : ""}${closedSum.toFixed(2)}$). EA van chay.`);
-      }
-      checkProfitCloseOnly(logFn) {
-        const target = this.cfg.profitTakeProfitUSD;
-        if (target <= 0) return;
-        const profit = this.positions.reduce((a, p) => a + p.profit, 0);
-        if (profit < target) { this.profitBatchClosed = false; return; }
-        if (!this.profitBatchClosed) {
-          this.closeAllBuySellPositions(logFn);
-          this.profitBatchClosed = true;
-          this.statusText = `DA CHOT +${target}$ - EA VAN CHAY`;
-        }
-      }
-      calculateTools(candles, tick, nowSec) {
-        if (candles.length < 30) return false;
-        this.signals.fill(0); this.available.fill(false);
-        const setT = (i, s, av = true) => { this.signals[i] = s; this.available[i] = av; };
-        const closes = candles.map(r => r.close);
-        const fastEma = emaSeries(closes.slice(-9), 9);
-        const slowEma = emaSeries(closes.slice(-21), 21);
-        const ema50 = emaSeries(closes.slice(-50), 50);
-        const ema200 = emaSeries(closes.slice(-200), 200);
-        const r20 = avgRange(candles, candles.length - 21, 20);
-        const atr = r20 || 10;
-        const mid = (tick.bid + tick.ask) / 2;
-        const last = candles[candles.length - 1];
-        const prev = candles[candles.length - 2];
 
-        setT(0, dir(fastEma - slowEma)); setT(1, dir(prev.close - ema50)); setT(2, dir(prev.close - ema200));
-        setT(3, dir(last.close - prev.close)); setT(4, mid > prev.close ? 1 : -1);
-        const rsi = 50 + clamp((last.close - prev.close) / (atr * 0.5) * 20, -25, 25);
-        setT(5, rsi > 55 ? 1 : rsi < 45 ? -1 : 0); setT(6, dir(fastEma - slowEma));
-        setT(7, rsi > 55 ? 1 : rsi < 45 ? -1 : 0); setT(8, dir(mid - ema50));
-        setT(9, dir(last.close - candles[candles.length - 10].close));
-        setT(10, dir(mid - slowEma)); setT(11, atr > r20 * 0.8 ? 1 : -1);
-        setT(12, dir(mid - (slowEma + atr * 0.5)));
-        const dHigh = highestHigh(candles, candles.length - 22, 20);
-        const dLow = lowestLow(candles, candles.length - 22, 20);
-        setT(13, mid > dHigh ? 1 : mid < dLow ? -1 : 0);
-        setT(14, (last.volume || 1) > (prev.volume || 1) ? dir(last.close - last.open) : 0);
-        setT(15, dir(last.close - prev.close)); setT(16, rsi > 55 ? 1 : rsi < 45 ? -1 : 0);
-        setT(17, dir(mid - ema50)); setT(18, mid - dLow < atr * 0.4 ? 1 : dHigh - mid < atr * 0.4 ? -1 : 0);
-        setT(19, mid > dHigh ? 1 : mid < dLow ? -1 : 0); setT(20, dir(last.close - last.open));
-        setT(21, dir(last.high - prev.high)); setT(22, dir(last.close - prev.high));
-        const spreadPts = (tick.ask - tick.bid) / this.cfg.pointSize;
-        setT(23, this.cfg.btcMaxSpreadPoints <= 0 || spreadPts <= this.cfg.btcMaxSpreadPoints ? 1 : 0);
-        setT(24, 1); setT(25, dir(mid - slowEma)); setT(26, dir(last.close - prev.close));
-        setT(27, dir(last.close - candles[candles.length - 14].close)); setT(28, dir(mid - dLow));
-        setT(29, dir(mid % this.cfg.btcRoundNumberStep - this.cfg.btcRoundNumberStep / 2));
-        setT(30, dir(last.close - last.open)); setT(31, dir(last.close - candles[candles.length - 3].close));
-        setT(32, dir(ema50 - ema200));
-        const h = new Date(nowSec * 1000).getUTCHours();
-        setT(33, (h >= this.cfg.sessionStartHour && h <= this.cfg.sessionEndHour) ? 1 : 0);
-        setT(34, ((tick.ask - tick.bid) <= r20 * 0.35 * this.cfg.btcMaxTickSpreadRatio) ? 1 : 0);
-        return true;
+      function calcRSI(closes, period = 14) {
+        if (closes.length <= period) return null;
+        let gains = 0, losses = 0;
+        for (let i = closes.length - period; i < closes.length; i++) {
+          const diff = closes[i] - closes[i - 1];
+          if (diff > 0) gains += diff; else losses -= diff;
+        }
+        if (losses === 0) return 100;
+        const rs = (gains / period) / (losses / period);
+        return 100 - (100 / (1 + rs));
       }
-      calculateScores() {
-        let bSum = 0, sSum = 0, avTotal = 0;
-        for (let i = 0; i < TOTAL_TOOLS; i++) if (this.available[i]) avTotal++;
+
+      function calcATRSeries(candles, period = 14) {
+        if (candles.length < period + 2) return [];
+        const tr = [];
+        for (let i = 0; i < candles.length; i++) {
+          const c = candles[i];
+          const prevClose = i > 0 ? candles[i - 1].close : c.close;
+          tr.push(Math.max(c.high - c.low, Math.abs(c.high - prevClose), Math.abs(c.low - prevClose)));
+        }
+        const out = new Array(candles.length).fill(null);
+        let sum = 0;
+        for (let i = 1; i <= period; i++) sum += tr[i];
+        out[period] = sum / period;
+        for (let i = period + 1; i < candles.length; i++) {
+          out[i] = (out[i - 1] * (period - 1) + tr[i]) / period;
+        }
+        return out;
+      }
+
+      function calcMACD(closes) {
+        const ema12 = calcEMAArray(closes, 12);
+        const ema26 = calcEMAArray(closes, 26);
+        const line = [];
+        for (let i = 0; i < closes.length; i++) {
+          if (ema12[i] != null && ema26[i] != null) line.push(ema12[i] - ema26[i]);
+        }
+        if (line.length < 9) return null;
+        const sig = calcEMAArray(line, 9);
+        return { main: line[line.length - 1], signal: sig[sig.length - 1] };
+      }
+
+      function calcStoch(candles, period = 14) {
+        if (candles.length < period) return null;
+        const slice = candles.slice(-period);
+        const high = Math.max(...slice.map(c => c.high));
+        const low  = Math.min(...slice.map(c => c.low));
+        if (high === low) return 50;
+        return ((slice[slice.length - 1].close - low) / (high - low)) * 100;
+      }
+
+      function calcCCI(candles, period = 20) {
+        if (candles.length < period) return null;
+        const slice = candles.slice(-period);
+        const tps = slice.map(c => (c.high + c.low + c.close) / 3);
+        const mean = tps.reduce((a, b) => a + b, 0) / period;
+        const md = tps.reduce((a, b) => a + Math.abs(b - mean), 0) / period;
+        if (md === 0) return 0;
+        return (tps[tps.length - 1] - mean) / (0.015 * md);
+      }
+
+      function calcADX(candles, period = 14) {
+        if (candles.length < period * 2) return null;
+        let plusDM = 0, minusDM = 0, trSum = 0;
+        for (let i = candles.length - period; i < candles.length; i++) {
+          const cur = candles[i], prev = candles[i - 1];
+          const up = cur.high - prev.high;
+          const dn = prev.low - cur.low;
+          plusDM += (up > dn && up > 0) ? up : 0;
+          minusDM += (dn > up && dn > 0) ? dn : 0;
+          trSum += Math.max(cur.high - cur.low, Math.abs(cur.high - prev.close), Math.abs(cur.low - prev.close));
+        }
+        if (trSum === 0) return null;
+        const plusDI = (plusDM / trSum) * 100;
+        const minusDI = (minusDM / trSum) * 100;
+        const denom = plusDI + minusDI;
+        const adx = denom === 0 ? 0 : (Math.abs(plusDI - minusDI) / denom) * 100;
+        return { adx, plusDI, minusDI };
+      }
+
+      function calcMFI(candles, period = 14) {
+        if (candles.length <= period) return null;
+        let pos = 0, neg = 0;
+        for (let i = candles.length - period; i < candles.length; i++) {
+          const tp = (candles[i].high + candles[i].low + candles[i].close) / 3;
+          const prevTp = (candles[i - 1].high + candles[i - 1].low + candles[i - 1].close) / 3;
+          const mf = tp * candles[i].volume;
+          if (tp >= prevTp) pos += mf; else neg += mf;
+        }
+        if (neg === 0) return 100;
+        return 100 - (100 / (1 + pos / neg));
+      }
+
+      function getTrendTF(tf) {
+        const list = state.klines[tf] || [];
+        if (list.length < 25) return 0;
+        const closes = list.map(c => c.close);
+        const fast = calcEMAArray(closes, 9);
+        const slow = calcEMAArray(closes, 21);
+        const idx = closes.length - 2;
+        if (fast[idx] == null || slow[idx] == null) return 0;
+        return dir(fast[idx] - slow[idx]);
+      }
+
+      // ================================================================
+      // 35 TOOLS ENGINE (110 SCALE)
+      // ================================================================
+      function calculateToolsAndScores() {
+        const m5  = state.klines['5m']  || [];
+        const m15 = state.klines['15m'] || [];
+        const d1  = state.klines['1d']  || [];
+
+        state.tools = Array.from({ length: TOTAL_TOOLS }, () => ({ signal: 0, available: false }));
+        if (m5.length < 50 || !state.ticker.price) return;
+
+        const setTool = (idx, signal, available = true) => {
+          state.tools[idx] = { signal, available };
+        };
+
+        const closes = m5.map(c => c.close);
+        const price  = state.ticker.price;
+        const last   = m5[m5.length - 1];
+        const prev1  = m5[m5.length - 2];
+        const prev2  = m5[m5.length - 3];
+
+        const ema9   = calcEMAArray(closes, 9);
+        const ema21  = calcEMAArray(closes, 21);
+        const ema50  = calcEMAArray(closes, 50);
+        const ema200 = calcEMAArray(closes, Math.min(200, closes.length));
+        const atrArr = calcATRSeries(m5, 14);
+        const atr    = atrArr[atrArr.length - 2] || (price * 0.002);
+        state.scores.atr = atr;
+
+        const rsi    = calcRSI(closes, 14);
+        const macd   = calcMACD(closes);
+        const stoch  = calcStoch(m5, 14);
+        const cci    = calcCCI(m5, 20);
+        const adxObj = calcADX(m5, 14);
+        const mfi    = calcMFI(m5, 14);
+        const mom    = closes.length > 14 ? (closes[closes.length - 1] / closes[closes.length - 15]) * 100 : 100;
+
+        const avgRange = (() => {
+          const slice = m5.slice(-21, -1);
+          return slice.reduce((s, c) => s + (c.high - c.low), 0) / Math.max(1, slice.length);
+        })();
+
+        // 1. TREND (0..4)
+        setTool(0, dir((ema9[ema9.length - 1] || price) - (ema21[ema21.length - 1] || price)));
+        setTool(1, dir(prev1.close - (ema50[prev1 ? m5.length - 2 : 0] || prev1.close)));
+        setTool(2, dir(prev1.close - (ema200[m5.length - 2] || prev1.close)));
+        setTool(3, adxObj && adxObj.adx >= 18 ? dir(adxObj.plusDI - adxObj.minusDI) : 0);
+
+        let superSig = 0;
+        if (m15.length >= 2 && atr > 0) {
+          const m15Prev = m15[m15.length - 2];
+          const mid = (m15Prev.high + m15Prev.low) / 2;
+          if (price > mid && prev1.close > mid - atr * 2) superSig = 1;
+          else if (price < mid && prev1.close < mid + atr * 2) superSig = -1;
+        }
+        setTool(4, superSig);
+
+        // 2. MOMENTUM (5..9)
+        setTool(5, rsi == null ? 0 : (rsi > 55 ? 1 : rsi < 45 ? -1 : 0));
+        setTool(6, macd ? dir(macd.main - macd.signal) : 0);
+        setTool(7, stoch == null ? 0 : (stoch > 55 ? 1 : stoch < 45 ? -1 : 0));
+        setTool(8, cci == null ? 0 : (cci > 50 ? 1 : cci < -50 ? -1 : 0));
+        setTool(9, mom > 100 ? 1 : mom < 100 ? -1 : 0);
+
+        // 3. VOLATILITY (10..13)
+        const bbSlice = closes.slice(-20);
+        const bbMid = bbSlice.reduce((a, b) => a + b, 0) / bbSlice.length;
+        const bbStd = Math.sqrt(bbSlice.reduce((a, b) => a + (b - bbMid) ** 2, 0) / bbSlice.length);
+        const bbUp  = bbMid + 2 * bbStd;
+        const bbLo  = bbMid - 2 * bbStd;
+        setTool(10, price > bbMid ? 1 : price < bbMid ? -1 : 0);
+
+        let atrSig = 0;
+        if (atr > 0 && avgRange > 0) {
+          if (atr > avgRange * 0.8 && atr < avgRange * 2.5) atrSig = 1;
+          else if (atr < avgRange * 0.4) atrSig = -1;
+        }
+        setTool(11, atrSig);
+        const slowVal = ema21[ema21.length - 1] || price;
+        setTool(12, price > slowVal + atr * 1.5 ? 1 : price < slowVal - atr * 1.5 ? -1 : 0);
+
+        const donSlice = m5.slice(-22, -2);
+        const donHigh = Math.max(...donSlice.map(c => c.high));
+        const donLow  = Math.min(...donSlice.map(c => c.low));
+        setTool(13, price > donHigh ? 1 : price < donLow ? -1 : 0);
+
+        // 4. VOLUME (14..17)
+        const volSlice = m5.slice(-22, -2);
+        const volAvg = volSlice.reduce((s, c) => s + c.volume, 0) / Math.max(1, volSlice.length);
+        setTool(14, last.volume > volAvg ? dir(last.close - last.open) : 0);
+        let obv = 0, obvPrev = 0;
+        for (let i = 1; i < m5.length; i++) {
+          const delta = m5[i].close > m5[i - 1].close ? m5[i].volume : (m5[i].close < m5[i - 1].close ? -m5[i].volume : 0);
+          obvPrev = obv;
+          obv += delta;
+        }
+        setTool(15, dir(obv - obvPrev));
+        setTool(16, mfi == null ? 0 : (mfi > 55 ? 1 : mfi < 45 ? -1 : 0));
+
+        const vwapSlice = m5.slice(-21, -1);
+        let pv = 0, tv = 0;
+        for (const c of vwapSlice) {
+          const tp = (c.high + c.low + c.close) / 3;
+          pv += tp * c.volume;
+          tv += c.volume;
+        }
+        setTool(17, tv > 0 ? dir(price - pv / tv) : 0);
+
+        // 5. PRICE ACTION (18..20)
+        let srSig = 0;
+        if (price - donLow >= 0 && price - donLow < atr * 0.4) srSig = 1;
+        else if (donHigh - price >= 0 && donHigh - price < atr * 0.4) srSig = -1;
+        setTool(18, srSig);
+        setTool(19, price > donHigh ? 1 : price < donLow ? -1 : 0);
+
+        const body1 = prev1.close - prev1.open;
+        const body2 = prev2.close - prev2.open;
+        const rng1  = prev1.high - prev1.low;
+        let candleSig = 0;
+        if (rng1 > 0) {
+          const ratio = Math.abs(body1) / rng1;
+          const bullEng = body1 > 0 && body2 < 0 && prev1.close > prev2.open && prev1.open < prev2.close;
+          const bearEng = body1 < 0 && body2 > 0 && prev1.close < prev2.open && prev1.open > prev2.close;
+          if (bullEng || (body1 > 0 && ratio > 0.65)) candleSig = 1;
+          else if (bearEng || (body1 < 0 && ratio > 0.65)) candleSig = -1;
+        }
+        setTool(20, candleSig);
+
+        // 6. STRUCTURE (21..22)
+        const rec = m5.slice(-6, -1);
+        const old = m5.slice(-11, -6);
+        const recH = Math.max(...rec.map(c => c.high)), oldH = Math.max(...old.map(c => c.high));
+        const recL = Math.min(...rec.map(c => c.low)),  oldL = Math.min(...old.map(c => c.low));
+        let structSig = 0;
+        if (recH > oldH && recL > oldL) structSig = 1;
+        else if (recH < oldH && recL < oldL) structSig = -1;
+        setTool(21, structSig);
+        setTool(22, prev1.close > oldH ? 1 : prev1.close < oldL ? -1 : 0);
+
+        // 7. QUALITY GATES (23..24)
+        setTool(23, 1); // Binance spot spread always within limit
+        setTool(24, (atr > 0 && avgRange > 0 && atr >= avgRange * 0.4 && atr <= avgRange * 2.5) ? 1 : 0);
+
+        // 8. VOLATILITY REGIME (25..27)
+        const bw = bbMid > 0 ? (bbUp - bbLo) / bbMid : 0;
+        setTool(25, (bw > 0 && bbMid > 0 && bw < (avgRange / bbMid) * 1.4) ? (price >= bbMid ? 1 : -1) : 0);
+
+        const atrHist = atrArr.slice(-41, -1).filter(v => v && v > 0);
+        let atrPctSig = 0;
+        if (atrHist.length >= 10) {
+          const below = atrHist.filter(v => v < atr).length;
+          const pct = below / atrHist.length;
+          if (pct >= 0.4 && pct <= 0.9) atrPctSig = dir(prev1.close - prev1.open);
+        }
+        setTool(26, atrPctSig, atrHist.length >= 10);
+
+        const c14 = m5.slice(-15, -1);
+        const hh14 = Math.max(...c14.map(c => c.high));
+        const ll14 = Math.min(...c14.map(c => c.low));
+        const sumR14 = c14.reduce((s, c) => s + (c.high - c.low), 0);
+        let chopSig = 0;
+        if (hh14 > ll14 && sumR14 > 0) {
+          const chop = 100 * Math.log10(sumR14 / (hh14 - ll14)) / Math.log10(14);
+          if (chop < 50) chopSig = dir(prev1.close - c14[0].open);
+        }
+        setTool(27, chopSig);
+
+        // 9. LIQUIDITY / CONTEXT (28..31)
+        if (d1.length >= 2) {
+          const d1Prev = d1[d1.length - 2];
+          setTool(28, price > d1Prev.high ? 1 : price < d1Prev.low ? -1 : 0, true);
+        } else {
+          setTool(28, 0, false);
+        }
+
+        const stepRound = 500;
+        const nearest = Math.round(price / stepRound) * stepRound;
+        setTool(29, Math.abs(price - nearest) <= atr * 0.25 ? (price >= nearest ? 1 : -1) : 0);
+
+        const upWick = prev1.high - Math.max(prev1.open, prev1.close);
+        const loWick = Math.min(prev1.open, prev1.close) - prev1.low;
+        const absBody = Math.abs(prev1.close - prev1.open);
+        let pinSig = 0;
+        if (loWick > absBody * 2 && loWick > upWick) pinSig = 1;
+        else if (upWick > absBody * 2 && upWick > loWick) pinSig = -1;
+        else if (prev1.high < prev2.high && prev1.low > prev2.low) pinSig = dir(prev2.close - prev2.open);
+        setTool(30, pinSig);
+
+        setTool(31, last.low > prev2.high ? 1 : last.high < prev2.low ? -1 : 0);
+
+        // 10. MTF CONSENSUS (32)
+        let mtfSum = 0, mtfActive = 0;
+        if (state.inputs.UseM15Confirmation) { mtfSum += getTrendTF('15m'); mtfActive++; }
+        if (state.inputs.UseH1Confirmation)  { mtfSum += getTrendTF('1h');  mtfActive++; }
+        if (state.inputs.UseH4Confirmation)  { mtfSum += getTrendTF('4h');  mtfActive++; }
+        if (state.inputs.UseD1Confirmation)  { mtfSum += getTrendTF('1d');  mtfActive++; }
+        setTool(32, dir(mtfSum), mtfActive > 0);
+
+        // 11. QUALITY GATES (33..34)
+        const hour = new Date().getUTCHours();
+        const sHour = Number(state.inputs.SessionStartHour);
+        const eHour = Number(state.inputs.SessionEndHour);
+        let sessionOK = true;
+        if (state.inputs.UseSessionFilter) {
+          sessionOK = sHour <= eHour ? (hour >= sHour && hour <= eHour) : (hour >= sHour || hour <= eHour);
+        }
+        setTool(33, sessionOK ? 1 : 0);
+        setTool(34, 1);
+
+        // Score aggregation (matches MQL5 CalculateScores)
+        let buySum = 0, sellSum = 0, availTotal = 0;
+        for (let i = 0; i < TOTAL_TOOLS; i++) if (state.tools[i].available) availTotal++;
+
         for (let g = 0; g < 9; g++) {
           const s = GROUP_START[g], c = GROUP_COUNT[g];
-          let av = 0, bv = 0, sv = 0;
+          let avail = 0, bVotes = 0, sVotes = 0;
           for (let j = s; j < s + c && j < TOTAL_TOOLS; j++) {
-            if (!this.available[j]) continue; av++;
-            if (this.signals[j] > 0) bv++; else if (this.signals[j] < 0) sv++;
+            if (!state.tools[j].available) continue;
+            avail++;
+            if (state.tools[j].signal > 0) bVotes++;
+            else if (state.tools[j].signal < 0) sVotes++;
           }
-          if (av > 0) { bSum += GROUP_WEIGHTS[g] * (bv / av); sSum += GROUP_WEIGHTS[g] * (sv / av); }
+          if (avail > 0) {
+            buySum  += GROUP_WEIGHTS[g] * (bVotes / avail);
+            sellSum += GROUP_WEIGHTS[g] * (sVotes / avail);
+          }
         }
-        const gPass = [23, 24, 33, 34].filter(k => this.available[k] && this.signals[k] === 1).length;
-        const gPts = (gPass / 4) * GROUP_WEIGHTS[9];
-        this.buyScore = clamp(bSum + gPts + this.scoreOffset, 0, 110);
-        this.sellScore = clamp(sSum + gPts, 0, 110);
-        this.confidence = (avTotal / TOTAL_TOOLS) * 100;
+
+        const gateIdx = [23, 24, 33, 34];
+        const gatePass = gateIdx.reduce((n, k) => n + (state.tools[k].available && state.tools[k].signal === 1 ? 1 : 0), 0);
+        const gatePoints = (gatePass / 4) * GROUP_WEIGHTS[9];
+
+        const buyScore  = clamp(buySum + gatePoints, 0, 110);
+        const sellScore = clamp(sellSum + gatePoints, 0, 110);
+
+        state.scores = {
+          buy: buyScore,
+          sell: sellScore,
+          diff: buyScore - sellScore,
+          confidence: (availTotal / TOTAL_TOOLS) * 100,
+          avail: availTotal,
+          atr
+        };
       }
-      openOrder(side, tick, comment, logFn) {
-        if (!this.cfg.autoTrading) return false;
-        const entry = side === "BUY" ? tick.ask : tick.bid;
-        this.positions.push({ id: `W${this.seq++}`, side, lot: this.cfg.btcGridLot, entry, profit: 0, comment });
-        this.cycleOrdersOpened++;
-        if (side === "BUY") this.lastGridBuyAnchor = entry; else this.lastGridSellAnchor = entry;
-        this.statusText = `DA MO LENH ${side}`;
-        logFn(`OPEN ${side} ${this.cfg.btcGridLot} @ ${entry.toFixed(2)} [${comment}]`);
+
+      // ================================================================
+      // PAPER TRADING ENGINE (SCORE SPREAD + CONTINUOUS STEP GRID + TP)
+      // ================================================================
+      function currentCycleId() {
+        const sec = Math.max(10, Number(state.inputs.UpdateSeconds) || 300);
+        return Math.floor(Date.now() / 1000 / sec);
+      }
+
+      function remainingSlots() {
+        const cap = Math.max(0, Number(state.inputs.BTCMaxOrdersPerCycle) || 20);
+        return Math.max(0, cap - state.cycleOrdersOpened);
+      }
+
+      function openPaperOrder(side, source) {
+        if (!state.inputs.AutoTrading) return false;
+        if (remainingSlots() <= 0) return false;
+        const price = state.ticker.price;
+        if (!price) return false;
+
+        const atr = Math.max(10, state.scores.atr || price * 0.002);
+        const stopDist = atr * Math.max(0.2, Number(state.inputs.BTCStopATRMultiplier) || 2.0);
+        const rr = Math.max(0.1, Number(state.inputs.BTCTakeProfitRR) || 1.2);
+        const lot = Math.max(0.001, Number(state.inputs.BTCGridLot) || 0.01);
+
+        const sl = side === 'BUY' ? price - stopDist : price + stopDist;
+        const tp = side === 'BUY' ? price + stopDist * rr : price - stopDist * rr;
+
+        const order = {
+          id: state.nextOrderId++,
+          side,
+          lot,
+          entry: price,
+          sl,
+          tp,
+          source,
+          openedAt: new Date().toTimeString().slice(0, 8)
+        };
+        state.positions.push(order);
+        state.cycleOrdersOpened++;
+        addLog(`OPEN ${side}`, `#${order.id} @ ${price.toFixed(1)} (${source})`, null);
+        state.statusText = `DA MO ${side} #${order.id} (${source})`;
         return true;
       }
-      checkTrading(tick, nowSec, logFn) {
-        if (!this.cfg.autoTrading) { this.statusText = "AUTO TRADE DANG TAT"; return; }
-        const slots = this.syncCycleSlots(nowSec);
-        const trig = this.cfg.btcBuyDeltaTrigger;
-        if (!this.hasCycleAnchorScore) {
-          this.cycleAnchorBuyScore = this.buyScore; this.hasCycleAnchorScore = true;
-          this.statusText = `DA DAT MOC BUYSCORE CHU KY: ${this.cycleAnchorBuyScore.toFixed(1)}`;
-        } else if (slots > 0 && trig > 0) {
-          const delta = this.buyScore - this.cycleAnchorBuyScore;
-          if (delta >= trig && this.cfg.enableBuy) {
-            const toOpen = Math.min(Math.floor(delta / trig), slots);
-            let opened = 0;
-            for (let i = 0; i < toOpen; i++) { if (!this.openOrder("BUY", tick, "BTC BUY +20", logFn)) break; opened++; }
-            if (opened > 0) this.cycleAnchorBuyScore += opened * trig;
-          } else if (delta <= -trig && this.cfg.enableSell) {
-            const toOpen = Math.min(Math.floor(-delta / trig), slots);
-            let opened = 0;
-            for (let i = 0; i < toOpen; i++) { if (!this.openOrder("SELL", tick, "BTC SELL -20", logFn)) break; opened++; }
-            if (opened > 0) this.cycleAnchorBuyScore -= opened * trig;
-          } else this.statusText = `DANG CHO BIEN DONG BUYSCORE +/-${trig}`;
-        } else this.statusText = `DA DAT TRAN ${this.cfg.btcMaxOrdersPerCycle} LENH / CHU KY`;
 
-        const hasBuy = this.positions.some(p => p.side === "BUY");
-        const hasSell = this.positions.some(p => p.side === "SELL");
-        if (this.cfg.enableBuy && hasBuy) {
-          if (this.lastGridBuyAnchor <= 0) this.lastGridBuyAnchor = tick.ask;
-          const rem = Math.max(0, this.cfg.btcMaxOrdersPerCycle - this.cycleOrdersOpened);
-          if (rem > 0 && this.lastGridBuyAnchor - tick.ask >= this.cfg.btcStepUSD) {
-            const steps = Math.min(Math.floor((this.lastGridBuyAnchor - tick.ask) / this.cfg.btcStepUSD), rem);
-            for (let i = 0; i < steps; i++) this.openOrder("BUY", tick, "BTC GRID BUY 1USD", logFn);
+      function calcUnrealizedPnL() {
+        const price = state.ticker.price;
+        if (!price) return 0;
+        let sum = 0;
+        for (const p of state.positions) {
+          sum += (p.side === 'BUY' ? (price - p.entry) : (p.entry - price)) * p.lot;
+        }
+        return sum;
+      }
+
+      function closeAllPositions(reason) {
+        if (!state.positions.length) return;
+        const pnl = calcUnrealizedPnL();
+        const count = state.positions.length;
+        state.realizedPnL += pnl;
+        state.positions = [];
+        state.cycleOrdersOpened = 0;
+        state.stepGridAnchor = state.ticker.price || 0;
+        state.profitBatchClosed = true;
+        addLog('CLOSE BATCH', `${reason} (${count} lệnh)`, pnl);
+        state.statusText = `DA CHOT ${reason} - EA VAN CHAY`;
+      }
+
+      function checkSLTPAndProfitClose() {
+        const price = state.ticker.price;
+        if (!price) return;
+
+        // Individual SL/TP check
+        const kept = [];
+        for (const p of state.positions) {
+          const hitSL = p.side === 'BUY' ? price <= p.sl : price >= p.sl;
+          const hitTP = p.side === 'BUY' ? price >= p.tp : price <= p.tp;
+          if (hitSL || hitTP) {
+            const pnl = (p.side === 'BUY' ? (price - p.entry) : (p.entry - price)) * p.lot;
+            state.realizedPnL += pnl;
+            addLog(hitTP ? 'TP HIT' : 'SL HIT', `#${p.id} ${p.side} @ ${price.toFixed(1)}`, pnl);
+          } else {
+            kept.push(p);
           }
-        } else this.lastGridBuyAnchor = 0;
-        if (this.cfg.enableSell && hasSell) {
-          if (this.lastGridSellAnchor <= 0) this.lastGridSellAnchor = tick.bid;
-          const rem = Math.max(0, this.cfg.btcMaxOrdersPerCycle - this.cycleOrdersOpened);
-          if (rem > 0 && tick.bid - this.lastGridSellAnchor >= this.cfg.btcStepUSD) {
-            const steps = Math.min(Math.floor((tick.bid - this.lastGridSellAnchor) / this.cfg.btcStepUSD), rem);
-            for (let i = 0; i < steps; i++) this.openOrder("SELL", tick, "BTC GRID SELL 1USD", logFn);
+        }
+        state.positions = kept;
+
+        // Batch Profit TP
+        const target = Number(state.inputs.ProfitTakeProfitUSD) || 0;
+        if (target > 0) {
+          const curProfit = calcUnrealizedPnL();
+          if (curProfit >= target && !state.profitBatchClosed) {
+            closeAllPositions(`+${target}$`);
+          } else if (curProfit < target) {
+            state.profitBatchClosed = false;
           }
-        } else this.lastGridSellAnchor = 0;
-      }
-      step(candles, tick, nowSec, logFn) {
-        const mid = (tick.bid + tick.ask) / 2;
-        this.markToMarket(mid);
-        if (!this.isBTCSymbol()) { this.statusText = `CHAN: CHI HO TRO BTCUSD / BTCUSDC (${this.cfg.symbol})`; return; }
-        this.checkProfitCloseOnly(logFn);
-        if (!this.calculateTools(candles, tick, nowSec)) { this.statusText = "DANG CHO DU LIEU CHI BAO"; return; }
-        this.calculateScores();
-        this.checkTrading(tick, nowSec, logFn);
-      }
-    }
-
-    const engine = new AIMasterBTCWebEngine();
-    const logBox = document.getElementById("logBox");
-    const log = (msg) => {
-      const t = new Date().toLocaleTimeString();
-      logBox.textContent = `[${t}] ${msg}\n` + logBox.textContent.slice(0, 8000);
-    };
-
-    let timeframeSec = 300;
-    let price = 95000;
-    const candles = [];
-    const baseBucket = Math.floor(Date.now() / 1000 / timeframeSec) * timeframeSec;
-    for (let i = 90; i >= 1; i--) {
-      const o = price;
-      const c = o + (Math.random() - 0.48) * 140;
-      candles.push({ time: baseBucket - i * timeframeSec, open: o, close: c, high: Math.max(o, c) + 55, low: Math.min(o, c) - 55, volume: 120 + Math.random() * 80 });
-      price = c;
-    }
-
-    function drawMT5Candles(tick) {
-      const canvas = document.getElementById("chart");
-      const ctx = canvas.getContext("2d");
-      const w = canvas.width, h = canvas.height;
-      const padRight = 78, padTop = 16, padBottom = 24, padLeft = 10;
-      const plotW = w - padLeft - padRight, plotH = h - padTop - padBottom;
-
-      ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = "#090e14";
-      ctx.fillRect(0, 0, w, h);
-
-      const visible = candles.slice(-75);
-      let minP = Infinity, maxP = -Infinity;
-      for (const c of visible) { if (c.low < minP) minP = c.low; if (c.high > maxP) maxP = c.high; }
-      for (const p of engine.positions) { if (p.entry < minP) minP = p.entry; if (p.entry > maxP) maxP = p.entry; }
-      const padP = Math.max(10, (maxP - minP) * 0.08);
-      minP -= padP; maxP += padP;
-      const toY = (v) => padTop + (1 - (v - minP) / (maxP - minP)) * plotH;
-
-      // Grid ngang + truc gia MT5 ben phai
-      ctx.strokeStyle = "#162230"; ctx.lineWidth = 1;
-      ctx.fillStyle = "#8fa1b3"; ctx.font = "11px monospace";
-      const rows = 6;
-      for (let i = 0; i <= rows; i++) {
-        const y = padTop + (i / rows) * plotH;
-        const val = maxP - (i / rows) * (maxP - minP);
-        ctx.beginPath(); ctx.moveTo(padLeft, y); ctx.lineTo(padLeft + plotW, y); ctx.stroke();
-        ctx.fillText(val.toFixed(1), padLeft + plotW + 6, y + 4);
+        }
       }
 
-      // Ve nen Nhat
-      const stepX = plotW / Math.max(1, visible.length);
-      const bodyW = Math.max(2, stepX * 0.65);
-      visible.forEach((c, idx) => {
-        const x = padLeft + idx * stepX + stepX / 2;
-        const bull = c.close >= c.open;
-        const col = bull ? "#22c55e" : "#ef4444";
-        ctx.strokeStyle = col; ctx.fillStyle = col;
-        ctx.beginPath(); ctx.moveTo(x, toY(c.high)); ctx.lineTo(x, toY(c.low)); ctx.stroke();
-        const yOpen = toY(c.open), yClose = toY(c.close);
-        ctx.fillRect(x - bodyW / 2, Math.min(yOpen, yClose), bodyW, Math.max(1.5, Math.abs(yClose - yOpen)));
-      });
+      function syncCycleAndStepAnchor() {
+        const cid = currentCycleId();
+        if (state.cycleId !== cid) {
+          state.cycleId = cid;
+          state.cycleOrdersOpened = 0;
+          if (state.ticker.price > 0) {
+            state.stepGridAnchor = state.ticker.price;
+          }
+        } else if (!state.stepGridAnchor && state.ticker.price > 0) {
+          state.stepGridAnchor = state.ticker.price;
+        }
+      }
 
-      // Ve vach vi the BUY/SELL
-      for (const p of engine.positions) {
-        const y = toY(p.entry);
+      function processContinuousStepGrid() {
+        const stepUSD = Number(state.inputs.BTCStepUSD) || 0;
+        const price = state.ticker.price;
+        if (!state.inputs.AutoTrading || !state.inputs.EnableBuy || stepUSD <= 0 || !price) return;
+        syncCycleAndStepAnchor();
+        const slots = remainingSlots();
+        if (slots <= 0 || !state.stepGridAnchor) return;
+
+        if ((state.stepGridAnchor - price) >= stepUSD) {
+          const steps = Math.floor((state.stepGridAnchor - price) / stepUSD);
+          const toOpen = Math.min(steps, slots);
+          let opened = 0;
+          for (let i = 0; i < toOpen; i++) {
+            if (!openPaperOrder('BUY', 'STEP GRID')) break;
+            opened++;
+          }
+          if (opened > 0) {
+            state.stepGridAnchor = state.stepGridAnchor - opened * stepUSD;
+            state.statusText = `STEP BUY +${opened} (${state.cycleOrdersOpened}/${state.inputs.BTCMaxOrdersPerCycle})`;
+          }
+        }
+      }
+
+      function runEngineCycle() {
+        syncCycleAndStepAnchor();
+        calculateToolsAndScores();
+        checkSLTPAndProfitClose();
+
+        if (!state.inputs.AutoTrading) {
+          state.statusText = 'AUTO TRADE DANG TAT';
+          return;
+        }
+
+        const slots = remainingSlots();
+        if (slots > 0) {
+          const buyDiff  = state.scores.buy - state.scores.sell;
+          const sellDiff = state.scores.sell - state.scores.buy;
+          const buyTrig  = Number(state.inputs.BTCBuyScoreTrigger) || 0;
+          const sellTrig = Number(state.inputs.BTCSellScoreTrigger) || 0;
+
+          if (buyTrig > 0 && buyDiff >= buyTrig) {
+            if (state.inputs.EnableBuy) openPaperOrder('BUY', '+SCORE');
+            else state.statusText = 'BUY DANG TAT';
+          } else if (sellTrig > 0 && sellDiff >= sellTrig) {
+            if (state.inputs.EnableSell) openPaperOrder('SELL', '-SCORE');
+            else state.statusText = 'SELL DANG TAT';
+          } else {
+            state.statusText = `DANG CHO CHENH DIEM (BUY>=${buyTrig} / SELL>=${sellTrig})`;
+          }
+        } else {
+          state.statusText = `DA DAT TRAN ${state.inputs.BTCMaxOrdersPerCycle} LENH / CHU KY`;
+        }
+
+        processContinuousStepGrid();
+      }
+
+      // ================================================================
+      // BINANCE DATA FETCH + WEBSOCKET
+      // ================================================================
+      async function fetchWithFallback(path) {
+        for (const base of ENDPOINTS) {
+          try {
+            const res = await fetch(`${base}${path}`, { cache: 'no-store' });
+            if (res.ok) {
+              activeBaseUrl = base;
+              return await res.json();
+            }
+          } catch (_) {}
+        }
+        throw new Error('Không thể kết nối Binance API');
+      }
+
+      function parseKlines(rows) {
+        return rows.map(r => ({
+          time: r[0],
+          open: parseFloat(r[1]),
+          high: parseFloat(r[2]),
+          low: parseFloat(r[3]),
+          close: parseFloat(r[4]),
+          volume: parseFloat(r[5])
+        }));
+      }
+
+      async function loadMarketData() {
+        try {
+          const tfs = ['5m', '15m', '1h', '4h', '1d'];
+          const [ticker, ...klineResults] = await Promise.all([
+            fetchWithFallback('/ticker/24hr?symbol=BTCUSDT'),
+            ...tfs.map(tf => fetchWithFallback(`/klines?symbol=BTCUSDT&interval=${tf}&limit=220`))
+          ]);
+
+          const price = parseFloat(ticker.lastPrice);
+          const ask = parseFloat(ticker.askPrice || price);
+          const bid = parseFloat(ticker.bidPrice || price);
+
+          state.ticker = {
+            price,
+            changePct: parseFloat(ticker.priceChangePercent || 0),
+            volume24h: parseFloat(ticker.volume || 0),
+            spread: Math.max(0, ask - bid)
+          };
+
+          tfs.forEach((tf, idx) => {
+            state.klines[tf] = parseKlines(klineResults[idx]);
+          });
+
+          setFeedStatus(true, `Binance Live (${activeBaseUrl.includes('vision') ? 'Vision' : 'API'})`);
+          runEngineCycle();
+          saveState();
+          renderAll();
+        } catch (err) {
+          setFeedStatus(false, 'Lỗi kết nối Binance');
+          state.statusText = 'LOI LAY DU LIEU BINANCE';
+          renderAll();
+        }
+      }
+
+      function connectWebSocket() {
+        try {
+          if (ws) ws.close();
+          ws = new WebSocket('wss://stream.binance.com:9443/ws/btcusdt@miniTicker');
+          ws.onmessage = (evt) => {
+            const msg = JSON.parse(evt.data);
+            const price = parseFloat(msg.c);
+            if (!price) return;
+            state.ticker.price = price;
+            const list = state.klines[state.chartTF];
+            if (list && list.length) {
+              const last = list[list.length - 1];
+              last.close = price;
+              last.high = Math.max(last.high, price);
+              last.low  = Math.min(last.low, price);
+            }
+            checkSLTPAndProfitClose();
+            processContinuousStepGrid();
+            saveState();
+            renderHeaderAndKPIs();
+            drawChart();
+            renderPositions();
+          };
+          ws.onerror = () => setFeedStatus(false, 'WS gián đoạn (dùng REST)');
+        } catch (_) {}
+      }
+
+      function setFeedStatus(ok, label) {
+        const dot = document.getElementById('feedDot');
+        const txt = document.getElementById('feedText');
+        dot.className = `w-2 h-2 rounded-full ${ok ? 'bg-emerald-400 animate-pulse' : 'bg-rose-400'}`;
+        txt.textContent = label;
+      }
+
+      // ================================================================
+      // CHART RENDERER (CANVAS)
+      // ================================================================
+      function drawChart() {
+        const canvas = document.getElementById('priceChart');
+        const dpr = window.devicePixelRatio || 1;
+        const rect = canvas.getBoundingClientRect();
+        const w = Math.max(300, rect.width);
+        const h = 320;
+        if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+          canvas.width = Math.floor(w * dpr);
+          canvas.height = Math.floor(h * dpr);
+        }
+        const ctx = canvas.getContext('2d');
         ctx.save();
-        ctx.setLineDash([4, 3]);
-        ctx.strokeStyle = p.side === "BUY" ? "#38bdf8" : "#f59e0b";
-        ctx.beginPath(); ctx.moveTo(padLeft, y); ctx.lineTo(padLeft + plotW, y); ctx.stroke();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, w, h);
+
+        const candles = (state.klines[state.chartTF] || []).slice(-80);
+        if (!candles.length) {
+          ctx.fillStyle = '#64748b';
+          ctx.font = '13px JetBrains Mono';
+          ctx.fillText('Đang tải dữ liệu nến...', 20, 40);
+          ctx.restore();
+          return;
+        }
+
+        const padL = 12, padR = 72, padT = 16, padB = 24;
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+
+        let minP = Infinity, maxP = -Infinity;
+        for (const c of candles) {
+          if (c.low < minP) minP = c.low;
+          if (c.high > maxP) maxP = c.high;
+        }
+        if (state.stepGridAnchor > 0) {
+          minP = Math.min(minP, state.stepGridAnchor);
+          maxP = Math.max(maxP, state.stepGridAnchor);
+        }
+        const span = Math.max(1, maxP - minP);
+        const toY = (p) => padT + (1 - (p - minP) / span) * plotH;
+
+        // Grid lines
+        ctx.strokeStyle = 'rgba(51, 65, 85, 0.35)';
+        ctx.lineWidth = 1;
+        for (let i = 0; i <= 4; i++) {
+          const y = padT + (plotH * i) / 4;
+          ctx.beginPath();
+          ctx.moveTo(padL, y);
+          ctx.lineTo(w - padR, y);
+          ctx.stroke();
+
+          const priceVal = maxP - (span * i) / 4;
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '11px JetBrains Mono';
+          ctx.fillText(priceVal.toFixed(1), w - padR + 6, y + 4);
+        }
+
+        // Candles
+        const stepX = plotW / candles.length;
+        const bodyW = Math.max(2, stepX * 0.65);
+
+        candles.forEach((c, idx) => {
+          const x = padL + idx * stepX + stepX / 2;
+          const bull = c.close >= c.open;
+          ctx.strokeStyle = bull ? '#34d399' : '#fb7185';
+          ctx.fillStyle   = bull ? '#34d399' : '#fb7185';
+
+          ctx.beginPath();
+          ctx.moveTo(x, toY(c.high));
+          ctx.lineTo(x, toY(c.low));
+          ctx.stroke();
+
+          const yOpen = toY(c.open);
+          const yClose = toY(c.close);
+          const top = Math.min(yOpen, yClose);
+          const bh = Math.max(1.5, Math.abs(yClose - yOpen));
+          ctx.fillRect(x - bodyW / 2, top, bodyW, bh);
+        });
+
+        // Step grid anchor line
+        if (state.stepGridAnchor > 0 && state.stepGridAnchor >= minP && state.stepGridAnchor <= maxP) {
+          const ay = toY(state.stepGridAnchor);
+          ctx.save();
+          ctx.setLineDash([5, 4]);
+          ctx.strokeStyle = '#22d3ee';
+          ctx.beginPath();
+          ctx.moveTo(padL, ay);
+          ctx.lineTo(w - padR, ay);
+          ctx.stroke();
+          ctx.restore();
+        }
+
         ctx.restore();
       }
 
-      // Duong gia hien tai (MT5 price line)
-      const mid = (tick.bid + tick.ask) / 2;
-      const yNow = toY(mid);
-      ctx.strokeStyle = "#e6edf3"; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(padLeft, yNow); ctx.lineTo(padLeft + plotW, yNow); ctx.stroke();
-      ctx.fillStyle = "#22c55e";
-      ctx.fillRect(padLeft + plotW, yNow - 10, padRight, 20);
-      ctx.fillStyle = "#061018"; ctx.font = "bold 11px monospace";
-      ctx.fillText(mid.toFixed(2), padLeft + plotW + 6, yNow + 4);
-    }
+      // ================================================================
+      // UI RENDERERS
+      // ================================================================
+      function renderHeaderAndKPIs() {
+        const t = state.ticker;
+        const curProfit = calcUnrealizedPnL();
+        const target = Number(state.inputs.ProfitTakeProfitUSD) || 80;
 
-    function render(tick) {
-      const mid = (tick.bid + tick.ask) / 2;
-      const profit = engine.positions.reduce((a, p) => a + p.profit, 0);
-      document.getElementById("statusBadge").textContent = `TRANG THAI: ${engine.statusText}`;
-      document.getElementById("kpiPrice").textContent = mid.toFixed(2);
-      document.getElementById("kpiProfit").textContent = `${profit.toFixed(2)} / +${engine.cfg.profitTakeProfitUSD}$`;
-      document.getElementById("kpiBuy").textContent = engine.buyScore.toFixed(1);
-      document.getElementById("kpiSell").textContent = engine.sellScore.toFixed(1);
-      document.getElementById("kpiAnchor").textContent = engine.hasCycleAnchorScore ? engine.cycleAnchorBuyScore.toFixed(1) : "N/A";
-      document.getElementById("kpiCycle").textContent = `${engine.cycleOrdersOpened}/${engine.cfg.btcMaxOrdersPerCycle} | ${engine.positions.length}`;
-      document.getElementById("balTxt").textContent = engine.balance.toFixed(2);
-      document.getElementById("eqTxt").textContent = engine.equity.toFixed(2);
-      document.getElementById("confTxt").textContent = `${engine.confidence.toFixed(1)}%`;
+        document.getElementById('hdrPrice').textContent = t.price ? `$${t.price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '--';
+        const chgEl = document.getElementById('hdrChange');
+        chgEl.textContent = `${t.changePct >= 0 ? '+' : ''}${t.changePct.toFixed(2)}% (24h)`;
+        chgEl.className = `text-[11px] font-mono mono-num ${t.changePct >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
 
-      document.getElementById("posBody").innerHTML = engine.positions.map(p =>
-        `<tr><td>${p.id}</td><td class="${p.side === "BUY" ? "good" : "bad"}">${p.side}</td><td>${p.lot}</td><td>${p.entry.toFixed(2)}</td><td class="${p.profit >= 0 ? "good" : "bad"}">${p.profit.toFixed(2)}</td></tr>`
-      ).join("") || `<tr><td colspan="5" style="color:var(--muted)">Khong co vi the</td></tr>`;
+        document.getElementById('hdrSpread').textContent = `$${t.spread.toFixed(2)}`;
+        document.getElementById('hdrStepAnchor').textContent = `STEP ANCHOR: ${state.stepGridAnchor > 0 ? state.stepGridAnchor.toFixed(1) : 'N/A'}`;
+        document.getElementById('hdrVolume').textContent = t.volume24h ? `${(t.volume24h / 1000).toFixed(1)}K` : '--';
 
-      document.getElementById("toolsBody").innerHTML = TOOL_NAMES.map((name, i) => {
-        const av = engine.available[i], s = engine.signals[i];
-        const txt = !av ? "N/A" : (i === 23 || i === 24 || i === 33 || i === 34) ? (s === 1 ? "DAT" : "KHONG DAT") : (s > 0 ? "BUY" : s < 0 ? "SELL" : "TRUNG LAP");
-        const cls = s > 0 ? "good" : s < 0 ? "bad" : "";
-        return `<tr><td>${i + 1}</td><td>${name}</td><td class="${cls}">${txt}</td></tr>`;
-      }).join("");
+        const sec = Math.max(10, Number(state.inputs.UpdateSeconds) || 300);
+        const remSec = sec - (Math.floor(Date.now() / 1000) % sec);
+        document.getElementById('hdrCycleTimer').textContent = `Chu kỳ: ${remSec}s`;
 
-      drawMT5Candles(tick);
-    }
+        const pEl = document.getElementById('hdrProfit');
+        pEl.textContent = `${curProfit >= 0 ? '+' : ''}$${curProfit.toFixed(2)}`;
+        pEl.className = `text-base sm:text-lg font-mono font-semibold mono-num ${curProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+        document.getElementById('hdrProfitTarget').textContent = `Mục tiêu: +$${target}`;
 
-    function pushTick(mid) {
-      const nowSec = Math.floor(Date.now() / 1000);
-      const bucket = Math.floor(nowSec / timeframeSec) * timeframeSec;
-      let last = candles[candles.length - 1];
-      if (!last || last.time !== bucket) {
-        const openPrice = last ? last.close : mid;
-        last = { time: bucket, open: openPrice, close: mid, high: Math.max(openPrice, mid), low: Math.min(openPrice, mid), volume: 1 };
-        candles.push(last);
-        if (candles.length > 250) candles.shift();
-      } else {
-        last.close = mid;
-        last.high = Math.max(last.high, mid);
-        last.low = Math.min(last.low, mid);
-        last.volume += 1;
+        // KPIs
+        document.getElementById('kpiBuyScore').textContent = state.scores.buy.toFixed(1);
+        document.getElementById('kpiSellScore').textContent = state.scores.sell.toFixed(1);
+        document.getElementById('barBuyScore').style.width = `${(state.scores.buy / 110) * 100}%`;
+        document.getElementById('barSellScore').style.width = `${(state.scores.sell / 110) * 100}%`;
+
+        const diff = state.scores.diff;
+        const diffEl = document.getElementById('kpiDiff');
+        diffEl.textContent = `${diff >= 0 ? '+' : ''}${diff.toFixed(1)}`;
+        diffEl.className = `text-2xl font-mono font-bold mono-num mt-1 ${diff >= 0 ? 'text-emerald-300' : 'text-rose-300'}`;
+
+        document.getElementById('kpiConfidence').textContent = `${state.scores.confidence.toFixed(1)}%`;
+        document.getElementById('kpiAvailTools').textContent = `${state.scores.avail} / 35 công cụ`;
+        document.getElementById('kpiPositions').textContent = String(state.positions.length);
+        document.getElementById('kpiCycleCap').textContent = `Chu kỳ: ${state.cycleOrdersOpened} / ${state.inputs.BTCMaxOrdersPerCycle} lệnh`;
+
+        document.getElementById('statusBadge').textContent = state.statusText;
+        document.getElementById('statusLine').textContent = `TRẠNG THÁI: ${state.statusText} · Realized P&L: ${state.realizedPnL >= 0 ? '+' : ''}$${state.realizedPnL.toFixed(2)}`;
       }
-      const tick = { bid: mid - 0.5, ask: mid + 0.5 };
-      engine.step(candles, tick, nowSec, log);
-      render(tick);
-    }
 
-    let ws = null;
-    document.getElementById("symbolSelect").addEventListener("change", (e) => { engine.cfg.symbol = e.target.value; pushTick(candles[candles.length - 1].close); });
-    document.getElementById("tfSelect").addEventListener("change", (e) => { timeframeSec = Number(e.target.value) || 300; pushTick(candles[candles.length - 1].close); });
-    document.getElementById("chkAuto").addEventListener("change", (e) => engine.cfg.autoTrading = e.target.checked);
-    document.getElementById("inpTP").addEventListener("change", (e) => engine.cfg.profitTakeProfitUSD = Number(e.target.value) || 80);
-    document.getElementById("btnSimTick").addEventListener("click", () => pushTick(candles[candles.length - 1].close + (Math.random() - 0.5) * 18));
-    document.getElementById("btnBoostScore").addEventListener("click", () => { engine.scoreOffset += 25; log("Test: tang scoreOffset +25"); pushTick(candles[candles.length - 1].close); });
-    document.getElementById("btnTestProfit").addEventListener("click", () => {
-      if (!engine.positions.length) engine.positions.push({ id: "TEST", side: "BUY", lot: 0.01, entry: candles[candles.length - 1].close, profit: 85, comment: "TEST" });
-      else engine.positions[0].profit += 85;
-      log("Test: bom loi nhuan +85$");
-      pushTick(candles[candles.length - 1].close);
-    });
-    document.getElementById("btnReset").addEventListener("click", () => { engine.reset(); log("Da reset engine"); pushTick(candles[candles.length - 1].close); });
-    document.getElementById("btnToggleFeed").addEventListener("click", (e) => {
-      if (ws) { ws.close(); ws = null; e.target.textContent = "Ket noi Binance WS"; log("Da ngat Binance WS"); return; }
-      const stream = engine.cfg.symbol.toUpperCase().includes("BTCUSDC") ? "btcusdc@trade" : "btcusdt@trade";
-      ws = new WebSocket(`wss://stream.binance.com:9443/ws/${stream}`);
-      e.target.textContent = "Ngat Binance WS";
-      ws.onmessage = (ev) => { const d = JSON.parse(ev.data); if (d.p) pushTick(parseFloat(d.p)); };
-      ws.onerror = () => log("Loi ket noi Binance WS");
-    });
+      function renderTools() {
+        const grid = document.getElementById('toolsGrid');
+        grid.innerHTML = state.tools.map((t, i) => {
+          const isGate = i === 23 || i === 24 || i === 33 || i === 34;
+          let label = 'TRUNG LAP', cls = 'text-slate-400 bg-slate-800/70 border-slate-700/60';
+          if (!t.available) {
+            label = 'NO DATA';
+            cls = 'text-slate-500 bg-slate-900 border-slate-800';
+          } else if (isGate) {
+            label = t.signal === 1 ? 'DAT' : 'KHONG DAT';
+            cls = t.signal === 1 ? 'text-sky-300 bg-sky-500/10 border-sky-500/30' : 'text-amber-300 bg-amber-500/10 border-amber-500/30';
+          } else if (t.signal > 0) {
+            label = 'BUY';
+            cls = 'text-emerald-300 bg-emerald-500/10 border-emerald-500/30';
+          } else if (t.signal < 0) {
+            label = 'SELL';
+            cls = 'text-rose-300 bg-rose-500/10 border-rose-500/30';
+          }
+          return `<div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border ${cls}">
+            <span class="truncate">${i + 1}. ${TOOL_NAMES[i]}</span>
+            <span class="font-semibold shrink-0">${label}</span>
+          </div>`;
+        }).join('');
+      }
 
-    pushTick(candles[candles.length - 1].close);
+      function renderPositions() {
+        const body = document.getElementById('positionsBody');
+        const price = state.ticker.price || 0;
+        document.getElementById('openPosCount').textContent = `${state.positions.length} lệnh`;
+        if (!state.positions.length) {
+          body.innerHTML = '<tr><td colspan="8" class="py-4 text-center text-slate-500">Chưa có vị thế mở</td></tr>';
+          return;
+        }
+        body.innerHTML = state.positions.map(p => {
+          const pnl = price ? (p.side === 'BUY' ? (price - p.entry) : (p.entry - price)) * p.lot : 0;
+          return `<tr>
+            <td class="py-2 pr-2">#${p.id}</td>
+            <td class="py-2 px-2 ${p.side === 'BUY' ? 'text-emerald-400' : 'text-rose-400'}">${p.side}</td>
+            <td class="py-2 px-2">${p.lot.toFixed(2)}</td>
+            <td class="py-2 px-2">${p.entry.toFixed(1)}</td>
+            <td class="py-2 px-2 text-slate-400">${p.sl.toFixed(1)}</td>
+            <td class="py-2 px-2 text-slate-400">${p.tp.toFixed(1)}</td>
+            <td class="py-2 px-2 text-cyan-300">${p.source}</td>
+            <td class="py-2 pl-2 text-right ${pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)}</td>
+          </tr>`;
+        }).join('');
+      }
+
+      function renderLogs() {
+        const body = document.getElementById('logsBody');
+        if (!state.logs.length) {
+          body.innerHTML = '<tr><td colspan="4" class="py-4 text-center text-slate-500">Chưa có nhật ký</td></tr>';
+          return;
+        }
+        body.innerHTML = state.logs.slice(0, 50).map(l => {
+          const pnlStr = l.pnl == null ? '--' : `${l.pnl >= 0 ? '+' : ''}${l.pnl.toFixed(2)}`;
+          const pnlCls = l.pnl == null ? 'text-slate-500' : (l.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400');
+          return `<tr>
+            <td class="py-1.5 pr-2 text-slate-400">${l.time}</td>
+            <td class="py-1.5 px-2 text-sky-300">${l.event}</td>
+            <td class="py-1.5 px-2 text-slate-200">${l.detail}</td>
+            <td class="py-1.5 pl-2 text-right ${pnlCls}">${pnlStr}</td>
+          </tr>`;
+        }).join('');
+      }
+
+      function renderAll() {
+        renderHeaderAndKPIs();
+        renderTools();
+        renderPositions();
+        renderLogs();
+        drawChart();
+      }
+
+      // ================================================================
+      // INPUT BINDINGS & EVENTS
+      // ================================================================
+      const inputMap = [
+        ['inpAutoTrading', 'AutoTrading', 'bool'],
+        ['inpEnableBuy', 'EnableBuy', 'bool'],
+        ['inpEnableSell', 'EnableSell', 'bool'],
+        ['inpUseSessionFilter', 'UseSessionFilter', 'bool'],
+        ['inpUseM15Confirmation', 'UseM15Confirmation', 'bool'],
+        ['inpUseH1Confirmation', 'UseH1Confirmation', 'bool'],
+        ['inpUseH4Confirmation', 'UseH4Confirmation', 'bool'],
+        ['inpUseD1Confirmation', 'UseD1Confirmation', 'bool'],
+        ['inpUpdateSeconds', 'UpdateSeconds', 'int'],
+        ['inpProfitTakeProfitUSD', 'ProfitTakeProfitUSD', 'float'],
+        ['inpBTCBuyScoreTrigger', 'BTCBuyScoreTrigger', 'float'],
+        ['inpBTCSellScoreTrigger', 'BTCSellScoreTrigger', 'float'],
+        ['inpBTCStepUSD', 'BTCStepUSD', 'float'],
+        ['inpBTCGridLot', 'BTCGridLot', 'float'],
+        ['inpBTCMaxOrdersPerCycle', 'BTCMaxOrdersPerCycle', 'int'],
+        ['inpBTCStopATRMultiplier', 'BTCStopATRMultiplier', 'float'],
+        ['inpBTCTakeProfitRR', 'BTCTakeProfitRR', 'float'],
+        ['inpSessionStartHour', 'SessionStartHour', 'int'],
+        ['inpSessionEndHour', 'SessionEndHour', 'int']
+      ];
+
+      function syncInputsToDOM() {
+        for (const [id, key, type] of inputMap) {
+          const el = document.getElementById(id);
+          if (!el) continue;
+          if (type === 'bool') el.checked = Boolean(state.inputs[key]);
+          else el.value = state.inputs[key];
+        }
+      }
+
+      function bindEvents() {
+        for (const [id, key, type] of inputMap) {
+          const el = document.getElementById(id);
+          el.addEventListener('change', () => {
+            if (type === 'bool') state.inputs[key] = el.checked;
+            else if (type === 'int') state.inputs[key] = parseInt(el.value, 10) || 0;
+            else state.inputs[key] = parseFloat(el.value) || 0;
+            saveState();
+            runEngineCycle();
+            renderAll();
+          });
+        }
+
+        document.querySelectorAll('.tf-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.chartTF = btn.dataset.tf;
+            document.querySelectorAll('.tf-btn').forEach(b => {
+              b.className = 'tf-btn px-2.5 py-1 text-xs font-mono rounded-md text-slate-400 hover:text-white';
+            });
+            btn.className = 'tf-btn px-2.5 py-1 text-xs font-mono rounded-md bg-emerald-500/20 text-emerald-300 font-semibold';
+            drawChart();
+          });
+        });
+
+        document.getElementById('btnRefreshNow').addEventListener('click', loadMarketData);
+        document.getElementById('btnCloseAllSim').addEventListener('click', () => {
+          closeAllPositions('MANUAL');
+          saveState();
+          renderAll();
+        });
+
+        document.getElementById('btnDefaultInputs').addEventListener('click', () => {
+          state.inputs = { ...DEFAULT_INPUTS };
+          syncInputsToDOM();
+          saveState();
+          runEngineCycle();
+          renderAll();
+        });
+
+        document.getElementById('btnResetState').addEventListener('click', () => {
+          state.positions = [];
+          state.logs = [];
+          state.realizedPnL = 0;
+          state.cycleOrdersOpened = 0;
+          state.stepGridAnchor = state.ticker.price || 0;
+          state.profitBatchClosed = false;
+          addLog('RESET', 'Đã xóa trạng thái mô phỏng', null);
+          saveState();
+          renderAll();
+        });
+
+        document.getElementById('btnExportCsv').addEventListener('click', () => {
+          const rows = [['Time', 'Event', 'Detail', 'PnL_USD']];
+          state.logs.forEach(l => rows.push([l.time, l.event, `"${l.detail.replace(/"/g, '""')}"`, l.pnl ?? '']));
+          const csv = rows.map(r => r.join(',')).join('\n');
+          const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `ai_master_v730_logs_${Date.now()}.csv`;
+          a.click();
+          URL.revokeObjectURL(url);
+        });
+
+        window.addEventListener('resize', drawChart);
+      }
+
+      // ================================================================
+      // BOOTSTRAP
+      // ================================================================
+      loadState();
+      syncInputsToDOM();
+      bindEvents();
+      renderAll();
+      loadMarketData();
+      connectWebSocket();
+
+      setInterval(() => {
+        const sec = Math.max(10, Number(state.inputs.UpdateSeconds) || 300);
+        const cid = currentCycleId();
+        if (cid !== state.cycleId) {
+          loadMarketData();
+        } else {
+          renderHeaderAndKPIs();
+        }
+      }, 1000);
+
+      setInterval(loadMarketData, 30000);
+    })();
   </script>
 </body>
 </html>
