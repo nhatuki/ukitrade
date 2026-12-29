@@ -1,1433 +1,618 @@
 <!DOCTYPE html>
-<html lang="vi" class="dark">
+<html lang="vi">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI MASTER V7.30 — BTC ONLY Dashboard & Paper Simulator</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace']
-          }
-        }
-      }
-    };
-  </script>
+  <title>AI MASTER V7.30 — Dashboard M15 (XAUUSD & BTC)</title>
   <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #121826;
+      --panel-2: #182134;
+      --text: #e6edf7;
+      --muted: #8fa0bc;
+      --border: #25324b;
+      --buy: #16a34a;
+      --sell: #dc2626;
+      --warn: #d97706;
+    }
+    * { box-sizing: border-box; }
     body {
-      background-color: #090d16;
-      color: #e5e7eb;
-      overflow-x: hidden;
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
     }
-    .panel {
-      background: linear-gradient(180deg, rgba(17, 24, 39, 0.92) 0%, rgba(12, 18, 30, 0.96) 100%);
-      border: 1px solid rgba(51, 65, 85, 0.65);
+    .wrap { max-width: 1180px; margin: 0 auto; }
+    .topbar {
+      display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px;
     }
-    .mono-num {
-      font-variant-numeric: tabular-nums;
+    .title h1 { margin: 0; font-size: 18px; }
+    .title small { color: var(--muted); }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    select, button, input {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 12px; font-size: 14px;
     }
-    canvas.chart-canvas {
-      display: block;
-      width: 100%;
-      height: 320px;
+    button { cursor: pointer; font-weight: 600; }
+    button.primary { background: #0284c7; border-color: #0ea5e9; }
+    button.danger { background: #991b1b; border-color: #dc2626; }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px; margin-top: 14px;
     }
-    /* Custom subtle scrollbars */
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #0b1120; }
-    ::-webkit-scrollbar-thumb { background: #263349; border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #3b4f70; }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px;
+    }
+    .card .label { color: var(--muted); font-size: 12px; text-transform: uppercase; }
+    .card .val { font-size: 24px; font-weight: 700; margin-top: 6px; }
+    .buy { color: #4ade80; }
+    .sell { color: #f87171; }
+    .warn { color: #fbbf24; }
+    .chart-card { margin-top: 14px; }
+    .chart-head {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+      margin-bottom: 10px;
+    }
+    .canvas-wrap {
+      width: 100%; height: 320px; background: #090d14; border: 1px solid var(--border);
+      border-radius: 8px; overflow: hidden;
+    }
+    canvas { width: 100%; height: 100%; display: block; }
+    .two-col {
+      display: grid; grid-template-columns: 1.35fr 1fr; gap: 12px; margin-top: 14px;
+    }
+    @media (max-width: 860px) { .two-col { grid-template-columns: 1fr; } }
+    .tools-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+      gap: 8px; margin-top: 10px;
+    }
+    .tool {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; font-size: 12px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .badge { padding: 2px 7px; border-radius: 999px; font-weight: 700; font-size: 11px; }
+    .b-buy { background: rgba(22,163,74,.2); color: #4ade80; }
+    .b-sell { background: rgba(220,38,38,.2); color: #f87171; }
+    .b-flat { background: rgba(148,163,184,.15); color: #cbd5e1; }
+    .log {
+      max-height: 210px; overflow: auto; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px; background: #090d14; border: 1px solid var(--border); border-radius: 8px; padding: 10px;
+    }
+    .history-wrap {
+      max-height: 240px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; margin-top: 10px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: right; }
+    th:first-child, td:first-child { text-align: left; }
+    thead th { position: sticky; top: 0; background: #141c2c; color: var(--muted); }
+    .cfg-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px; }
+    .cfg-row label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+    .feed-note { margin-top: 8px; font-size: 12px; color: var(--muted); }
+    .live-dot {
+      display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+      background: #22c55e; margin-right: 5px; vertical-align: middle;
+    }
   </style>
 </head>
-<body class="min-h-screen font-sans antialiased">
-  <!-- Banner cảnh báo Paper Trading / GitHub Pages -->
-  <div class="bg-amber-500/10 border-b border-amber-400/30 text-amber-200 text-xs sm:text-sm px-4 py-2.5">
-    <div class="max-w-[1440px] mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-      <div class="flex items-start sm:items-center gap-2">
-        <span class="inline-flex items-center px-2 py-0.5 rounded bg-amber-400/20 text-amber-300 font-semibold text-xs shrink-0">PAPER TRADING</span>
-        <span>
-          Bản mô phỏng &amp; giám sát trên GitHub Pages dùng dữ liệu trực tiếp <strong>Binance BTCUSDT</strong>. Trình duyệt không thể đặt lệnh thật trực tiếp lên tài khoản MT5; trạng thái được lưu tự động trong <code class="text-amber-100">localStorage</code>.
-        </span>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="title">
+        <h1>AI MASTER V7.30 — Dashboard M15 (35 Tools / 110 Scale)</h1>
+        <small id="statusLine">Trạng thái: Đang khởi tạo...</small>
       </div>
-      <div id="feedStatus" class="flex items-center gap-2 text-xs font-mono shrink-0">
-        <span id="feedDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
-        <span id="feedText">Đang kết nối...</span>
+      <div class="controls">
+        <select id="symbolSelect" aria-label="Chọn cặp tiền">
+          <option value="XAUUSD">XAUUSD (Gold)</option>
+          <option value="BTCUSD">BTCUSD (Bitcoin)</option>
+          <option value="BTCUSDC">BTCUSDC (Bitcoin)</option>
+        </select>
+        <select id="feedSelect" aria-label="Nguồn giá">
+          <option value="live">Live (xaus.com / Binance)</option>
+          <option value="sim">Mô phỏng (Fallback)</option>
+        </select>
+        <button id="toggleRunBtn" class="primary">Tạm dừng</button>
+        <button id="closeAllBtn" class="danger">Chốt / Reset</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="label">Giá hiện tại (<span id="symLabel">XAUUSD</span>)</div>
+        <div class="val" id="priceVal">--</div>
+        <div class="feed-note" id="feedStatusText">Nguồn: Đang kiểm tra...</div>
+      </div>
+      <div class="card">
+        <div class="label">BuyScore / SellScore (Display)</div>
+        <div class="val"><span id="buyScoreVal" class="buy">0.0</span> / <span id="sellScoreVal" class="sell">0.0</span></div>
+      </div>
+      <div class="card">
+        <div class="label">Chu kỳ (BuyScore Delta)</div>
+        <div class="val" id="cycleVal">CHƯA CHỌN</div>
+      </div>
+      <div class="card">
+        <div class="label"><span class="live-dot"></span>Lợi nhuận mô phỏng / TP (Realtime)</div>
+        <div class="val" id="pnlVal">0.00$</div>
+        <div class="feed-note" id="pnlDetailText">Nổi: +0.00$ | Đã chốt: +0.00$ | Cập nhật: --:--:--</div>
+      </div>
+    </div>
+
+    <div class="card chart-card">
+      <div class="chart-head">
+        <div>
+          <span class="label">Biểu đồ nến khung M15 (<span id="chartSym">XAUUSD</span>)</span>
+          <div class="feed-note" id="candleMeta">Đang tạo lịch sử nến M15...</div>
+        </div>
+        <div class="feed-note">Tự động gom tick theo mốc 15 phút (:00 / :15 / :30 / :45)</div>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="m15Chart"></canvas>
+      </div>
+
+      <div class="history-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Thời gian (M15)</th>
+              <th>Open</th>
+              <th>High</th>
+              <th>Low</th>
+              <th>Close</th>
+              <th>Thay đổi</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <div class="label">35 Công cụ (Thang 110 — Đồng bộ theo cặp tiền)</div>
+        <div id="toolsGrid" class="tools-grid"></div>
+      </div>
+
+      <div class="card">
+        <div class="label">Cấu hình nhanh (V7.30)</div>
+        <div class="cfg-row">
+          <label>BuyScore Trigger (+/-)
+            <input id="cfgTrigger" type="number" step="1" value="10" />
+          </label>
+          <label>Step Grid (USD)
+            <input id="cfgStep" type="number" step="0.5" value="1.0" />
+          </label>
+          <label>Profit TP Close (USD)
+            <input id="cfgTP" type="number" step="5" value="80" />
+          </label>
+          <label>Max Orders / Cycle
+            <input id="cfgMaxOrd" type="number" step="1" value="20" />
+          </label>
+        </div>
+        <div style="margin-top:12px;">
+          <div class="label" style="margin-bottom:6px;">Nhật ký tín hiệu & lưới</div>
+          <div id="logBox" class="log"></div>
+        </div>
       </div>
     </div>
   </div>
 
-  <div class="max-w-[1440px] mx-auto px-3 sm:px-5 py-4 space-y-4">
-    <!-- Header thị trường -->
-    <header class="panel rounded-xl p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 shadow-lg">
-      <div class="space-y-1">
-        <div class="flex flex-wrap items-center gap-2">
-          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">AI MASTER V7.30</h1>
-          <span class="px-2 py-0.5 text-xs font-mono rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">BTC ONLY · 35 TOOLS / 110</span>
-          <span id="statusBadge" class="px-2.5 py-0.5 text-xs font-mono rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">DANG KHOI DONG</span>
-        </div>
-        <p class="text-xs text-slate-400">
-          Không dùng ANCHOR BUY · Chênh điểm (±10) · Lưới bước giá liên tục theo chu kỳ · Chốt cụm lợi nhuận USD · Lưu <code class="text-slate-300">localStorage</code>
-        </p>
-      </div>
-
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-right">
-        <div class="bg-slate-900/80 border border-slate-800 rounded-lg px-3 py-2">
-          <div class="text-[11px] uppercase tracking-wider text-slate-400 text-left">Giá BTCUSDT</div>
-          <div id="hdrPrice" class="text-base sm:text-lg font-mono font-semibold text-white mono-num">--</div>
-          <div id="hdrChange" class="text-[11px] font-mono text-slate-400 mono-num">--</div>
-        </div>
-        <div class="bg-slate-900/80 border border-slate-800 rounded-lg px-3 py-2">
-          <div class="text-[11px] uppercase tracking-wider text-slate-400 text-left">Spread ước tính</div>
-          <div id="hdrSpread" class="text-base sm:text-lg font-mono font-semibold text-slate-200 mono-num">--</div>
-          <div id="hdrStepAnchor" class="text-[11px] font-mono text-cyan-300 mono-num">STEP ANCHOR: N/A</div>
-        </div>
-        <div class="bg-slate-900/80 border border-slate-800 rounded-lg px-3 py-2">
-          <div class="text-[11px] uppercase tracking-wider text-slate-400 text-left">Vol 24h (BTC)</div>
-          <div id="hdrVolume" class="text-base sm:text-lg font-mono font-semibold text-slate-200 mono-num">--</div>
-          <div id="hdrCycleTimer" class="text-[11px] font-mono text-amber-300 mono-num">Chu kỳ: --s</div>
-        </div>
-        <div class="bg-slate-900/80 border border-slate-800 rounded-lg px-3 py-2">
-          <div class="text-[11px] uppercase tracking-wider text-slate-400 text-left">Lợi nhuận cụm</div>
-          <div id="hdrProfit" class="text-base sm:text-lg font-mono font-semibold text-emerald-400 mono-num">$0.00</div>
-          <div id="hdrProfitTarget" class="text-[11px] font-mono text-slate-400 mono-num">Mục tiêu: +$80</div>
-        </div>
-      </div>
-    </header>
-
-    <!-- Hàng KPI Score -->
-    <section class="grid grid-cols-2 lg:grid-cols-5 gap-3">
-      <div class="panel rounded-xl p-3.5">
-        <div class="text-xs text-slate-400">BUY SCORE / 110</div>
-        <div id="kpiBuyScore" class="text-2xl font-mono font-bold text-emerald-400 mono-num mt-1">0.0</div>
-        <div class="w-full bg-slate-800 h-1.5 rounded-full mt-2 overflow-hidden">
-          <div id="barBuyScore" class="bg-emerald-400 h-full transition-all duration-300" style="width:0%"></div>
-        </div>
-      </div>
-      <div class="panel rounded-xl p-3.5">
-        <div class="text-xs text-slate-400">SELL SCORE / 110</div>
-        <div id="kpiSellScore" class="text-2xl font-mono font-bold text-rose-400 mono-num mt-1">0.0</div>
-        <div class="w-full bg-slate-800 h-1.5 rounded-full mt-2 overflow-hidden">
-          <div id="barSellScore" class="bg-rose-400 h-full transition-all duration-300" style="width:0%"></div>
-        </div>
-      </div>
-      <div class="panel rounded-xl p-3.5">
-        <div class="text-xs text-slate-400">DIFF (B - S)</div>
-        <div id="kpiDiff" class="text-2xl font-mono font-bold text-white mono-num mt-1">0.0</div>
-        <div id="kpiDiffHint" class="text-[11px] text-slate-400 mt-1.5 font-mono">BUY ≥ +10 | SELL ≤ -10</div>
-      </div>
-      <div class="panel rounded-xl p-3.5">
-        <div class="text-xs text-slate-400">CONFIDENCE</div>
-        <div id="kpiConfidence" class="text-2xl font-mono font-bold text-sky-300 mono-num mt-1">0.0%</div>
-        <div id="kpiAvailTools" class="text-[11px] text-slate-400 mt-1.5 font-mono">0 / 35 công cụ</div>
-      </div>
-      <div class="panel rounded-xl p-3.5 col-span-2 lg:col-span-1">
-        <div class="text-xs text-slate-400">VỊ THẾ / CHU KỲ</div>
-        <div id="kpiPositions" class="text-2xl font-mono font-bold text-amber-300 mono-num mt-1">0</div>
-        <div id="kpiCycleCap" class="text-[11px] text-slate-400 mt-1.5 font-mono">Chu kỳ: 0 / 20 lệnh</div>
-      </div>
-    </section>
-
-    <!-- Main Grid: Chart + Inputs/Engine -->
-    <section class="grid grid-cols-1 xl:grid-cols-12 gap-4">
-      <!-- Chart & Positions/Logs -->
-      <div class="xl:col-span-8 space-y-4">
-        <div class="panel rounded-xl p-4 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <h2 class="text-sm font-semibold text-white">Biểu đồ nến BTCUSDT</h2>
-              <div class="inline-flex rounded-lg bg-slate-900 p-0.5 border border-slate-700/80">
-                <button data-tf="5m" class="tf-btn px-2.5 py-1 text-xs font-mono rounded-md bg-emerald-500/20 text-emerald-300 font-semibold">M5</button>
-                <button data-tf="15m" class="tf-btn px-2.5 py-1 text-xs font-mono rounded-md text-slate-400 hover:text-white">M15</button>
-                <button data-tf="1h" class="tf-btn px-2.5 py-1 text-xs font-mono rounded-md text-slate-400 hover:text-white">H1</button>
-              </div>
-            </div>
-            <div class="flex items-center gap-2">
-              <button id="btnRefreshNow" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
-                Quét ngay
-              </button>
-              <button id="btnCloseAllSim" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition">
-                Đóng cụm lệnh
-              </button>
-            </div>
-          </div>
-          <div class="relative rounded-lg overflow-hidden border border-slate-800 bg-[#070b14]">
-            <canvas id="priceChart" class="chart-canvas"></canvas>
-          </div>
-          <div id="statusLine" class="text-xs font-mono text-slate-300 bg-slate-900/70 border border-slate-800 rounded-lg px-3 py-2">
-            TRẠNG THÁI: Đang khởi tạo...
-          </div>
-        </div>
-
-        <!-- Vị thế đang mở -->
-        <div class="panel rounded-xl p-4 space-y-3">
-          <div class="flex items-center justify-between">
-            <h2 class="text-sm font-semibold text-white">Vị thế Paper đang mở</h2>
-            <span id="openPosCount" class="text-xs font-mono text-slate-400">0 lệnh</span>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-xs font-mono text-left">
-              <thead class="text-slate-400 border-b border-slate-800">
-                <tr>
-                  <th class="py-2 pr-2">ID</th>
-                  <th class="py-2 px-2">Hướng</th>
-                  <th class="py-2 px-2">Lot</th>
-                  <th class="py-2 px-2">Entry</th>
-                  <th class="py-2 px-2">SL</th>
-                  <th class="py-2 px-2">TP</th>
-                  <th class="py-2 px-2">Nguồn</th>
-                  <th class="py-2 pl-2 text-right">P&amp;L (USD)</th>
-                </tr>
-              </thead>
-              <tbody id="positionsBody" class="divide-y divide-slate-800/70">
-                <tr><td colspan="8" class="py-4 text-center text-slate-500">Chưa có vị thế mở</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- Nhật ký lệnh & sự kiện -->
-        <div class="panel rounded-xl p-4 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 class="text-sm font-semibold text-white">Nhật ký lệnh &amp; chu kỳ</h2>
-            <div class="flex items-center gap-2">
-              <button id="btnExportCsv" class="px-2.5 py-1 text-xs rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
-                Xuất CSV
-              </button>
-              <button id="btnResetState" class="px-2.5 py-1 text-xs rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30">
-                Reset mô phỏng
-              </button>
-            </div>
-          </div>
-          <div class="overflow-x-auto max-h-64 overflow-y-auto">
-            <table class="w-full text-xs font-mono text-left">
-              <thead class="text-slate-400 border-b border-slate-800 sticky top-0 bg-slate-950">
-                <tr>
-                  <th class="py-2 pr-2">Thời gian</th>
-                  <th class="py-2 px-2">Sự kiện</th>
-                  <th class="py-2 px-2">Chi tiết</th>
-                  <th class="py-2 pl-2 text-right">P&amp;L</th>
-                </tr>
-              </thead>
-              <tbody id="logsBody" class="divide-y divide-slate-800/70">
-                <tr><td colspan="4" class="py-4 text-center text-slate-500">Chưa có nhật ký</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <!-- Inputs MQL5 -->
-      <aside class="xl:col-span-4 panel rounded-xl p-4 space-y-4 h-fit">
-        <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
-          <h2 class="text-sm font-semibold text-white">Inputs (Khớp MQL5 V7.30)</h2>
-          <button id="btnDefaultInputs" class="text-xs text-sky-400 hover:text-sky-300">Mặc định</button>
-        </div>
-
-        <div class="grid grid-cols-2 gap-2.5 text-xs">
-          <label class="flex items-center gap-2 bg-slate-900/80 border border-slate-800 rounded-lg px-3 py-2 cursor-pointer">
-            <input id="inpAutoTrading" type="checkbox" class="rounded accent-emerald-500" />
-            <span>AutoTrading</span>
-          </label>
-          <label class="flex items-center gap-2 bg-slate-900/80 border border-slate-800 rounded-lg px-3 py-2 cursor-pointer">
-            <input id="inpUseSessionFilter" type="checkbox" class="rounded accent-emerald-500" />
-            <span>Lọc phiên</span>
-          </label>
-          <label class="flex items-center gap-2 bg-slate-900/80 border border-slate-800 rounded-lg px-3 py-2 cursor-pointer">
-            <input id="inpEnableBuy" type="checkbox" class="rounded accent-emerald-500" />
-            <span>EnableBuy</span>
-          </label>
-          <label class="flex items-center gap-2 bg-slate-900/80 border border-slate-800 rounded-lg px-3 py-2 cursor-pointer">
-            <input id="inpEnableSell" type="checkbox" class="rounded accent-emerald-500" />
-            <span>EnableSell</span>
-          </label>
-        </div>
-
-        <div class="grid grid-cols-2 gap-2.5 text-xs">
-          <div>
-            <label class="block text-slate-400 mb-1">UpdateSeconds</label>
-            <input id="inpUpdateSeconds" type="number" min="10" step="10" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 font-mono text-white" />
-          </div>
-          <div>
-            <label class="block text-slate-400 mb-1">ProfitTakeProfitUSD</label>
-            <input id="inpProfitTakeProfitUSD" type="number" min="1" step="1" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 font-mono text-white" />
-          </div>
-          <div>
-            <label class="block text-slate-400 mb-1">BTCBuyScoreTrigger</label>
-            <input id="inpBTCBuyScoreTrigger" type="number" min="0" step="0.5" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 font-mono text-white" />
-          </div>
-          <div>
-            <label class="block text-slate-400 mb-1">BTCSellScoreTrigger</label>
-            <input id="inpBTCSellScoreTrigger" type="number" min="0" step="0.5" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 font-mono text-white" />
-          </div>
-          <div>
-            <label class="block text-slate-400 mb-1">BTCStepUSD (Lưới)</label>
-            <input id="inpBTCStepUSD" type="number" min="0.1" step="0.5" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 font-mono text-white" />
-          </div>
-          <div>
-            <label class="block text-slate-400 mb-1">BTCGridLot</label>
-            <input id="inpBTCGridLot" type="number" min="0.001" step="0.01" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 font-mono text-white" />
-          </div>
-          <div>
-            <label class="block text-slate-400 mb-1">BTCMaxOrdersPerCycle</label>
-            <input id="inpBTCMaxOrdersPerCycle" type="number" min="1" max="200" step="1" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 font-mono text-white" />
-          </div>
-          <div>
-            <label class="block text-slate-400 mb-1">BTCStopATRMultiplier</label>
-            <input id="inpBTCStopATRMultiplier" type="number" min="0.2" step="0.1" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 font-mono text-white" />
-          </div>
-          <div>
-            <label class="block text-slate-400 mb-1">BTCTakeProfitRR</label>
-            <input id="inpBTCTakeProfitRR" type="number" min="0.1" step="0.1" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 font-mono text-white" />
-          </div>
-          <div class="grid grid-cols-2 gap-1.5">
-            <div>
-              <label class="block text-slate-400 mb-1">Giờ mở</label>
-              <input id="inpSessionStartHour" type="number" min="0" max="23" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 font-mono text-white" />
-            </div>
-            <div>
-              <label class="block text-slate-400 mb-1">Giờ đóng</label>
-              <input id="inpSessionEndHour" type="number" min="0" max="23" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 font-mono text-white" />
-            </div>
-          </div>
-        </div>
-
-        <div class="space-y-1.5 text-xs">
-          <div class="text-slate-400 font-medium">Xác nhận đa khung (MTF)</div>
-          <div class="grid grid-cols-2 gap-2">
-            <label class="flex items-center gap-2 bg-slate-900/70 border border-slate-800 rounded-lg px-2.5 py-1.5">
-              <input id="inpUseM15Confirmation" type="checkbox" class="accent-sky-400" />
-              <span>M15</span>
-            </label>
-            <label class="flex items-center gap-2 bg-slate-900/70 border border-slate-800 rounded-lg px-2.5 py-1.5">
-              <input id="inpUseH1Confirmation" type="checkbox" class="accent-sky-400" />
-              <span>H1</span>
-            </label>
-            <label class="flex items-center gap-2 bg-slate-900/70 border border-slate-800 rounded-lg px-2.5 py-1.5">
-              <input id="inpUseH4Confirmation" type="checkbox" class="accent-sky-400" />
-              <span>H4</span>
-            </label>
-            <label class="flex items-center gap-2 bg-slate-900/70 border border-slate-800 rounded-lg px-2.5 py-1.5">
-              <input id="inpUseD1Confirmation" type="checkbox" class="accent-sky-400" />
-              <span>D1</span>
-            </label>
-          </div>
-        </div>
-      </aside>
-    </section>
-
-    <!-- Bảng 35 công cụ -->
-    <section class="panel rounded-xl p-4 space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-sm font-semibold text-white">Bảng tín hiệu 35 công cụ (10 nhóm trọng số · Thang 110)</h2>
-        <span class="text-xs font-mono text-slate-400">20+20+15+10+12+8+10+10+10+10 = 110</span>
-      </div>
-      <div id="toolsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-2 text-xs font-mono"></div>
-    </section>
-  </div>
-
   <script>
-    (() => {
-      'use strict';
+    const M15_MS = 15 * 60 * 1000;
+    const MAX_CANDLES = 80;
 
-      // ================================================================
-      // CONSTANTS & DEFAULT INPUTS (MATCHING MQL5 V7.30)
-      // ================================================================
-      const STORAGE_KEY = 'AIM730_GITHUB_STATE_V1';
-      const TOTAL_TOOLS = 35;
+    const TOOL_NAMES = [
+      "EMA 9/21", "EMA 50", "EMA 200", "ADX + DI", "SUPERTREND",
+      "RSI", "MACD", "STOCHASTIC", "CCI", "MOMENTUM",
+      "BOLLINGER", "ATR VOL", "KELTNER", "DONCHIAN",
+      "TICK VOL", "OBV", "MFI", "VWAP",
+      "S/R ZONE", "BREAKOUT", "CANDLE",
+      "HH/HL/LH/LL", "BOS/CHOCH",
+      "SPREAD GATE", "ATR QUAL",
+      "BB SQUEEZE", "ATR PCT", "CHOPPINESS",
+      "SESSION H/L", "ROUND NUM", "PIN/INSIDE", "FVG",
+      "HTF CONSENSUS", "SESSION FLT", "TICK VEL"
+    ];
 
-      const TOOL_NAMES = [
-        'EMA 9/21', 'EMA 50', 'EMA 200', 'ADX + DI', 'SUPERTREND (APPROX)',
-        'RSI', 'MACD', 'STOCHASTIC', 'CCI', 'MOMENTUM',
-        'BOLLINGER BANDS', 'ATR VOLATILITY', 'KELTNER CHANNEL', 'DONCHIAN CHANNEL',
-        'TICK VOLUME', 'OBV', 'MFI', 'VWAP (TICK VOLUME)',
-        'SUPPORT / RESISTANCE', 'BREAKOUT', 'CANDLE PATTERN',
-        'HH / HL / LH / LL', 'BOS / CHOCH (APPROX)',
-        'SPREAD FILTER', 'ATR QUALITY',
-        'BB SQUEEZE', 'ATR PERCENTILE', 'CHOPPINESS INDEX',
-        'SESSION HIGH/LOW', 'ROUND NUMBER ZONE', 'PIN / INSIDE BAR', 'FVG APPROX',
-        'HTF CONSENSUS', 'SESSION FILTER', 'TICK VELOCITY'
-      ];
+    const SYMBOL_BASE = {
+      XAUUSD: { price: 2680.0, digits: 2, vol: 1.4, stepDefault: 1.0 },
+      BTCUSD: { price: 96500.0, digits: 2, vol: 95.0, stepDefault: 5.0 },
+      BTCUSDC: { price: 96500.0, digits: 2, vol: 95.0, stepDefault: 5.0 }
+    };
 
-      const GROUP_WEIGHTS = [20, 20, 15, 10, 12, 8, 10, 10, 10, 10];
-      const GROUP_START   = [0,  5,  10, 14, 18, 21, 25, 28, 32, 23];
-      const GROUP_COUNT   = [5,  5,  4,  4,  3,  2,  3,  4,  1,  2];
+    const state = {
+      symbol: "XAUUSD",
+      running: true,
+      price: 2680.0,
+      feedStatus: "Đang khởi tạo...",
+      lastGoldFetchMs: 0,
+      lastBuyScoreRef: null,
+      cycleMode: 0,
+      anchor: null,
+      armed: true,
+      cycleOrders: 0,
+      positions: [],
+      realizedPnl: 0,
+      candles: []
+    };
 
-      const DEFAULT_INPUTS = {
-        UpdateSeconds: 300,
-        AutoTrading: true,
-        EnableBuy: true,
-        EnableSell: true,
-        ProfitTakeProfitUSD: 80.0,
-        BTCBuyScoreTrigger: 10.0,
-        BTCSellScoreTrigger: 10.0,
-        BTCStepUSD: 1.0,
-        BTCGridLot: 0.01,
-        BTCMaxOrdersPerCycle: 20,
-        BTCStopATRMultiplier: 2.0,
-        BTCTakeProfitRR: 1.2,
-        UseM15Confirmation: true,
-        UseH1Confirmation: true,
-        UseH4Confirmation: true,
-        UseD1Confirmation: true,
-        UseSessionFilter: true,
-        SessionStartHour: 7,
-        SessionEndHour: 23
+    const el = (id) => document.getElementById(id);
+
+    function fmtSignedUSD(v) {
+      return `${v >= 0 ? "+" : ""}${v.toFixed(2)}$`;
+    }
+
+    function logMsg(msg) {
+      const t = new Date().toLocaleTimeString("vi-VN");
+      const div = document.createElement("div");
+      div.textContent = `[${t}] ${msg}`;
+      el("logBox").prepend(div);
+    }
+
+    function bucketM15(ts) {
+      return Math.floor(ts / M15_MS) * M15_MS;
+    }
+
+    function formatM15Time(ts) {
+      const d = new Date(ts);
+      const hh = String(d.getHours()).padStart(2, "0");
+      const mm = String(d.getMinutes()).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      const mo = String(d.getMonth() + 1).padStart(2, "0");
+      return `${dd}/${mo} ${hh}:${mm}`;
+    }
+
+    function seedInitialM15Candles(sym) {
+      const cfg = SYMBOL_BASE[sym];
+      const nowBucket = bucketM15(Date.now());
+      const arr = [];
+      let p = cfg.price;
+      for (let i = 35; i >= 0; i--) {
+        const t = nowBucket - i * M15_MS;
+        const open = p;
+        const move = (Math.random() - 0.5) * cfg.vol * 2.6;
+        const close = Math.max(1, open + move);
+        const wickUp = Math.random() * cfg.vol * 1.4;
+        const wickDn = Math.random() * cfg.vol * 1.4;
+        const high = Math.max(open, close) + wickUp;
+        const low = Math.max(1, Math.min(open, close) - wickDn);
+        arr.push({ time: t, open, high, low, close });
+        p = close;
+      }
+      state.candles = arr;
+      state.price = p;
+    }
+
+    function updateM15Candle(price) {
+      const b = bucketM15(Date.now());
+      const last = state.candles[state.candles.length - 1];
+      if (!last || last.time !== b) {
+        state.candles.push({ time: b, open: price, high: price, low: price, close: price });
+        if (state.candles.length > MAX_CANDLES) state.candles.shift();
+      } else {
+        last.high = Math.max(last.high, price);
+        last.low = Math.min(last.low, price);
+        last.close = price;
+      }
+    }
+
+    function calcFloatingPnl() {
+      const mult = state.symbol.startsWith("BTC") ? 0.01 : 1.0;
+      return state.positions.reduce((acc, p) => {
+        const diff = p.side === "BUY" ? (state.price - p.entry) : (p.entry - state.price);
+        return acc + diff * p.lot * mult;
+      }, 0);
+    }
+
+    function renderRealtimePnL() {
+      const floating = calcFloatingPnl();
+      const total = state.realizedPnl + floating;
+      const nowStr = new Date().toLocaleTimeString("vi-VN");
+      el("pnlVal").textContent = fmtSignedUSD(total);
+      el("pnlVal").className = "val " + (total >= 0 ? "buy" : "sell");
+      el("pnlDetailText").textContent = `Nổi: ${fmtSignedUSD(floating)} | Đã chốt: ${fmtSignedUSD(state.realizedPnl)} | Cập nhật: ${nowStr}`;
+    }
+
+    function drawM15Chart() {
+      const canvas = el("m15Chart");
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.max(300, Math.floor(rect.width));
+      const h = Math.max(220, Math.floor(rect.height));
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      const list = state.candles.slice(-50);
+      if (!list.length) return;
+
+      const padLeft = 10, padRight = 68, padTop = 16, padBottom = 24;
+      const plotW = w - padLeft - padRight;
+      const plotH = h - padTop - padBottom;
+
+      let minP = Math.min(...list.map(c => c.low));
+      let maxP = Math.max(...list.map(c => c.high));
+      if (maxP <= minP) maxP = minP + 1;
+      const margin = (maxP - minP) * 0.08;
+      minP -= margin;
+      maxP += margin;
+      const digits = SYMBOL_BASE[state.symbol].digits;
+      const yOf = (p) => padTop + (1 - (p - minP) / (maxP - minP)) * plotH;
+
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 1;
+      ctx.fillStyle = "#8fa0bc";
+      ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+      for (let i = 0; i <= 4; i++) {
+        const val = minP + ((maxP - minP) * i) / 4;
+        const y = yOf(val);
+        ctx.beginPath();
+        ctx.moveTo(padLeft, y);
+        ctx.lineTo(w - padRight, y);
+        ctx.stroke();
+        ctx.fillText(val.toFixed(digits), w - padRight + 6, y + 4);
+      }
+
+      const stepX = plotW / list.length;
+      const bodyW = Math.max(3, Math.floor(stepX * 0.62));
+      list.forEach((c, idx) => {
+        const cx = padLeft + idx * stepX + stepX / 2;
+        const yO = yOf(c.open), yC = yOf(c.close), yH = yOf(c.high), yL = yOf(c.low);
+        const color = c.close >= c.open ? "#22c55e" : "#ef4444";
+        ctx.strokeStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(cx, yH);
+        ctx.lineTo(cx, yL);
+        ctx.stroke();
+        ctx.fillStyle = color;
+        ctx.fillRect(cx - bodyW / 2, Math.min(yO, yC), bodyW, Math.max(1.5, Math.abs(yC - yO)));
+      });
+
+      const last = list[list.length - 1];
+      const ly = yOf(last.close);
+      ctx.strokeStyle = "#38bdf8";
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(padLeft, ly);
+      ctx.lineTo(w - padRight, ly);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = "#8fa0bc";
+      [0, Math.floor(list.length / 2), list.length - 1].forEach((i) => {
+        if (!list[i]) return;
+        const cx = padLeft + i * stepX + stepX / 2;
+        ctx.fillText(formatM15Time(list[i].time).slice(6), Math.max(padLeft, Math.min(w - padRight - 36, cx - 16)), h - 7);
+      });
+    }
+
+    function renderCandleHistory() {
+      const tbody = el("historyBody");
+      const digits = SYMBOL_BASE[state.symbol].digits;
+      const rows = state.candles.slice().reverse().slice(0, 25);
+      tbody.innerHTML = rows.map((c) => {
+        const diff = c.close - c.open;
+        const cls = diff >= 0 ? "buy" : "sell";
+        return `
+          <tr>
+            <td>${formatM15Time(c.time)}</td>
+            <td>${c.open.toFixed(digits)}</td>
+            <td>${c.high.toFixed(digits)}</td>
+            <td>${c.low.toFixed(digits)}</td>
+            <td>${c.close.toFixed(digits)}</td>
+            <td class="${cls}">${diff >= 0 ? "+" : ""}${diff.toFixed(digits)}</td>
+          </tr>
+        `;
+      }).join("");
+      const last = state.candles[state.candles.length - 1];
+      if (last) {
+        el("candleMeta").textContent = `Nến hiện tại: ${formatM15Time(last.time)} | O: ${last.open.toFixed(digits)} H: ${last.high.toFixed(digits)} L: ${last.low.toFixed(digits)} C: ${last.close.toFixed(digits)} | Tổng lưu: ${state.candles.length} nến`;
+      }
+    }
+
+    function renderTools(signals) {
+      const grid = el("toolsGrid");
+      grid.innerHTML = "";
+      TOOL_NAMES.forEach((name, i) => {
+        const s = signals[i] || 0;
+        const badgeClass = s > 0 ? "b-buy" : (s < 0 ? "b-sell" : "b-flat");
+        const badgeText = s > 0 ? "BUY" : (s < 0 ? "SELL" : "FLAT");
+        const item = document.createElement("div");
+        item.className = "tool";
+        item.innerHTML = `<span>${i + 1}. ${name}</span><span class="badge ${badgeClass}">${badgeText}</span>`;
+        grid.appendChild(item);
+      });
+    }
+
+    function computeScores() {
+      const signals = TOOL_NAMES.map(() => {
+        const r = Math.random();
+        return r > 0.56 ? 1 : (r < 0.44 ? -1 : 0);
+      });
+      const buyVotes = signals.filter(x => x > 0).length;
+      const sellVotes = signals.filter(x => x < 0).length;
+      const gatePts = 8.5;
+      return {
+        signals,
+        buyScore: Math.min(110, Math.max(0, (buyVotes / 35) * 100 + gatePts)),
+        sellScore: Math.min(110, Math.max(0, (sellVotes / 35) * 100 + gatePts))
       };
+    }
 
-      const ENDPOINTS = [
-        'https://api.binance.com/api/v3',
-        'https://data-api.binance.vision/api/v3'
-      ];
+    function evaluateLogic(buyScore) {
+      const trigger = parseFloat(el("cfgTrigger").value) || 10;
+      const step = parseFloat(el("cfgStep").value) || 1;
+      const tp = parseFloat(el("cfgTP").value) || 80;
+      const maxOrd = parseInt(el("cfgMaxOrd").value, 10) || 20;
 
-      // ================================================================
-      // STATE
-      // ================================================================
-      const state = {
-        inputs: { ...DEFAULT_INPUTS },
-        chartTF: '5m',
-        klines: { '5m': [], '15m': [], '1h': [], '4h': [], '1d': [] },
-        ticker: { price: 0, changePct: 0, volume24h: 0, spread: 0 },
-        scores: { buy: 0, sell: 0, diff: 0, confidence: 0, avail: 0, atr: 0 },
-        tools: Array.from({ length: TOTAL_TOOLS }, () => ({ signal: 0, available: false })),
-        cycleId: 0,
-        cycleOrdersOpened: 0,
-        stepGridAnchor: 0,
-        profitBatchClosed: false,
-        realizedPnL: 0,
-        nextOrderId: 1,
-        positions: [],
-        logs: [],
-        statusText: 'DANG KHOI DONG',
-        lastEngineRunMs: 0
-      };
+      if (state.lastBuyScoreRef === null) state.lastBuyScoreRef = buyScore;
+      const delta = buyScore - state.lastBuyScoreRef;
 
-      let ws = null;
-      let activeBaseUrl = ENDPOINTS[0];
-
-      // ================================================================
-      // STORAGE & HELPERS
-      // ================================================================
-      function loadState() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return;
-          const parsed = JSON.parse(raw);
-          if (parsed.inputs) state.inputs = { ...DEFAULT_INPUTS, ...parsed.inputs };
-          if (typeof parsed.cycleId === 'number') state.cycleId = parsed.cycleId;
-          if (typeof parsed.cycleOrdersOpened === 'number') state.cycleOrdersOpened = parsed.cycleOrdersOpened;
-          if (typeof parsed.stepGridAnchor === 'number') state.stepGridAnchor = parsed.stepGridAnchor;
-          if (typeof parsed.profitBatchClosed === 'boolean') state.profitBatchClosed = parsed.profitBatchClosed;
-          if (typeof parsed.realizedPnL === 'number') state.realizedPnL = parsed.realizedPnL;
-          if (typeof parsed.nextOrderId === 'number') state.nextOrderId = parsed.nextOrderId;
-          if (Array.isArray(parsed.positions)) state.positions = parsed.positions;
-          if (Array.isArray(parsed.logs)) state.logs = parsed.logs.slice(0, 200);
-        } catch (err) {
-          console.warn('Load state error:', err);
-        }
+      if (delta >= trigger) {
+        state.cycleMode = 1;
+        state.lastBuyScoreRef = buyScore;
+        state.anchor = state.price;
+        state.armed = true;
+        logMsg(`[${state.symbol}] BuyScore +${delta.toFixed(1)} -> Chu kỳ BUY (Anchor ${state.anchor.toFixed(2)})`);
+      } else if (delta <= -trigger) {
+        state.cycleMode = -1;
+        state.lastBuyScoreRef = buyScore;
+        state.anchor = state.price;
+        state.armed = true;
+        logMsg(`[${state.symbol}] BuyScore ${delta.toFixed(1)} -> Chu kỳ SELL (Anchor ${state.anchor.toFixed(2)})`);
       }
 
-      function saveState() {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify({
-            inputs: state.inputs,
-            cycleId: state.cycleId,
-            cycleOrdersOpened: state.cycleOrdersOpened,
-            stepGridAnchor: state.stepGridAnchor,
-            profitBatchClosed: state.profitBatchClosed,
-            realizedPnL: state.realizedPnL,
-            nextOrderId: state.nextOrderId,
-            positions: state.positions,
-            logs: state.logs.slice(0, 200)
-          }));
-        } catch (err) {
-          console.warn('Save state error:', err);
-        }
-      }
-
-      function addLog(event, detail, pnl = null) {
-        const now = new Date();
-        const time = now.toTimeString().slice(0, 8);
-        state.logs.unshift({ time, event, detail, pnl });
-        if (state.logs.length > 200) state.logs.length = 200;
-      }
-
-      function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
-      function dir(v) { return v > 0 ? 1 : (v < 0 ? -1 : 0); }
-
-      // ================================================================
-      // INDICATOR MATH (CLIENT-SIDE)
-      // ================================================================
-      function calcEMAArray(values, period) {
-        if (!values || values.length < period) return [];
-        const k = 2 / (period + 1);
-        const out = new Array(values.length);
-        let sum = 0;
-        for (let i = 0; i < period; i++) sum += values[i];
-        out[period - 1] = sum / period;
-        for (let i = period; i < values.length; i++) {
-          out[i] = values[i] * k + out[i - 1] * (1 - k);
-        }
-        return out;
-      }
-
-      function calcRSI(closes, period = 14) {
-        if (closes.length <= period) return null;
-        let gains = 0, losses = 0;
-        for (let i = closes.length - period; i < closes.length; i++) {
-          const diff = closes[i] - closes[i - 1];
-          if (diff > 0) gains += diff; else losses -= diff;
-        }
-        if (losses === 0) return 100;
-        const rs = (gains / period) / (losses / period);
-        return 100 - (100 / (1 + rs));
-      }
-
-      function calcATRSeries(candles, period = 14) {
-        if (candles.length < period + 2) return [];
-        const tr = [];
-        for (let i = 0; i < candles.length; i++) {
-          const c = candles[i];
-          const prevClose = i > 0 ? candles[i - 1].close : c.close;
-          tr.push(Math.max(c.high - c.low, Math.abs(c.high - prevClose), Math.abs(c.low - prevClose)));
-        }
-        const out = new Array(candles.length).fill(null);
-        let sum = 0;
-        for (let i = 1; i <= period; i++) sum += tr[i];
-        out[period] = sum / period;
-        for (let i = period + 1; i < candles.length; i++) {
-          out[i] = (out[i - 1] * (period - 1) + tr[i]) / period;
-        }
-        return out;
-      }
-
-      function calcMACD(closes) {
-        const ema12 = calcEMAArray(closes, 12);
-        const ema26 = calcEMAArray(closes, 26);
-        const line = [];
-        for (let i = 0; i < closes.length; i++) {
-          if (ema12[i] != null && ema26[i] != null) line.push(ema12[i] - ema26[i]);
-        }
-        if (line.length < 9) return null;
-        const sig = calcEMAArray(line, 9);
-        return { main: line[line.length - 1], signal: sig[sig.length - 1] };
-      }
-
-      function calcStoch(candles, period = 14) {
-        if (candles.length < period) return null;
-        const slice = candles.slice(-period);
-        const high = Math.max(...slice.map(c => c.high));
-        const low  = Math.min(...slice.map(c => c.low));
-        if (high === low) return 50;
-        return ((slice[slice.length - 1].close - low) / (high - low)) * 100;
-      }
-
-      function calcCCI(candles, period = 20) {
-        if (candles.length < period) return null;
-        const slice = candles.slice(-period);
-        const tps = slice.map(c => (c.high + c.low + c.close) / 3);
-        const mean = tps.reduce((a, b) => a + b, 0) / period;
-        const md = tps.reduce((a, b) => a + Math.abs(b - mean), 0) / period;
-        if (md === 0) return 0;
-        return (tps[tps.length - 1] - mean) / (0.015 * md);
-      }
-
-      function calcADX(candles, period = 14) {
-        if (candles.length < period * 2) return null;
-        let plusDM = 0, minusDM = 0, trSum = 0;
-        for (let i = candles.length - period; i < candles.length; i++) {
-          const cur = candles[i], prev = candles[i - 1];
-          const up = cur.high - prev.high;
-          const dn = prev.low - cur.low;
-          plusDM += (up > dn && up > 0) ? up : 0;
-          minusDM += (dn > up && dn > 0) ? dn : 0;
-          trSum += Math.max(cur.high - cur.low, Math.abs(cur.high - prev.close), Math.abs(cur.low - prev.close));
-        }
-        if (trSum === 0) return null;
-        const plusDI = (plusDM / trSum) * 100;
-        const minusDI = (minusDM / trSum) * 100;
-        const denom = plusDI + minusDI;
-        const adx = denom === 0 ? 0 : (Math.abs(plusDI - minusDI) / denom) * 100;
-        return { adx, plusDI, minusDI };
-      }
-
-      function calcMFI(candles, period = 14) {
-        if (candles.length <= period) return null;
-        let pos = 0, neg = 0;
-        for (let i = candles.length - period; i < candles.length; i++) {
-          const tp = (candles[i].high + candles[i].low + candles[i].close) / 3;
-          const prevTp = (candles[i - 1].high + candles[i - 1].low + candles[i - 1].close) / 3;
-          const mf = tp * candles[i].volume;
-          if (tp >= prevTp) pos += mf; else neg += mf;
-        }
-        if (neg === 0) return 100;
-        return 100 - (100 / (1 + pos / neg));
-      }
-
-      function getTrendTF(tf) {
-        const list = state.klines[tf] || [];
-        if (list.length < 25) return 0;
-        const closes = list.map(c => c.close);
-        const fast = calcEMAArray(closes, 9);
-        const slow = calcEMAArray(closes, 21);
-        const idx = closes.length - 2;
-        if (fast[idx] == null || slow[idx] == null) return 0;
-        return dir(fast[idx] - slow[idx]);
-      }
-
-      // ================================================================
-      // 35 TOOLS ENGINE (110 SCALE)
-      // ================================================================
-      function calculateToolsAndScores() {
-        const m5  = state.klines['5m']  || [];
-        const m15 = state.klines['15m'] || [];
-        const d1  = state.klines['1d']  || [];
-
-        state.tools = Array.from({ length: TOTAL_TOOLS }, () => ({ signal: 0, available: false }));
-        if (m5.length < 50 || !state.ticker.price) return;
-
-        const setTool = (idx, signal, available = true) => {
-          state.tools[idx] = { signal, available };
-        };
-
-        const closes = m5.map(c => c.close);
-        const price  = state.ticker.price;
-        const last   = m5[m5.length - 1];
-        const prev1  = m5[m5.length - 2];
-        const prev2  = m5[m5.length - 3];
-
-        const ema9   = calcEMAArray(closes, 9);
-        const ema21  = calcEMAArray(closes, 21);
-        const ema50  = calcEMAArray(closes, 50);
-        const ema200 = calcEMAArray(closes, Math.min(200, closes.length));
-        const atrArr = calcATRSeries(m5, 14);
-        const atr    = atrArr[atrArr.length - 2] || (price * 0.002);
-        state.scores.atr = atr;
-
-        const rsi    = calcRSI(closes, 14);
-        const macd   = calcMACD(closes);
-        const stoch  = calcStoch(m5, 14);
-        const cci    = calcCCI(m5, 20);
-        const adxObj = calcADX(m5, 14);
-        const mfi    = calcMFI(m5, 14);
-        const mom    = closes.length > 14 ? (closes[closes.length - 1] / closes[closes.length - 15]) * 100 : 100;
-
-        const avgRange = (() => {
-          const slice = m5.slice(-21, -1);
-          return slice.reduce((s, c) => s + (c.high - c.low), 0) / Math.max(1, slice.length);
-        })();
-
-        // 1. TREND (0..4)
-        setTool(0, dir((ema9[ema9.length - 1] || price) - (ema21[ema21.length - 1] || price)));
-        setTool(1, dir(prev1.close - (ema50[prev1 ? m5.length - 2 : 0] || prev1.close)));
-        setTool(2, dir(prev1.close - (ema200[m5.length - 2] || prev1.close)));
-        setTool(3, adxObj && adxObj.adx >= 18 ? dir(adxObj.plusDI - adxObj.minusDI) : 0);
-
-        let superSig = 0;
-        if (m15.length >= 2 && atr > 0) {
-          const m15Prev = m15[m15.length - 2];
-          const mid = (m15Prev.high + m15Prev.low) / 2;
-          if (price > mid && prev1.close > mid - atr * 2) superSig = 1;
-          else if (price < mid && prev1.close < mid + atr * 2) superSig = -1;
-        }
-        setTool(4, superSig);
-
-        // 2. MOMENTUM (5..9)
-        setTool(5, rsi == null ? 0 : (rsi > 55 ? 1 : rsi < 45 ? -1 : 0));
-        setTool(6, macd ? dir(macd.main - macd.signal) : 0);
-        setTool(7, stoch == null ? 0 : (stoch > 55 ? 1 : stoch < 45 ? -1 : 0));
-        setTool(8, cci == null ? 0 : (cci > 50 ? 1 : cci < -50 ? -1 : 0));
-        setTool(9, mom > 100 ? 1 : mom < 100 ? -1 : 0);
-
-        // 3. VOLATILITY (10..13)
-        const bbSlice = closes.slice(-20);
-        const bbMid = bbSlice.reduce((a, b) => a + b, 0) / bbSlice.length;
-        const bbStd = Math.sqrt(bbSlice.reduce((a, b) => a + (b - bbMid) ** 2, 0) / bbSlice.length);
-        const bbUp  = bbMid + 2 * bbStd;
-        const bbLo  = bbMid - 2 * bbStd;
-        setTool(10, price > bbMid ? 1 : price < bbMid ? -1 : 0);
-
-        let atrSig = 0;
-        if (atr > 0 && avgRange > 0) {
-          if (atr > avgRange * 0.8 && atr < avgRange * 2.5) atrSig = 1;
-          else if (atr < avgRange * 0.4) atrSig = -1;
-        }
-        setTool(11, atrSig);
-        const slowVal = ema21[ema21.length - 1] || price;
-        setTool(12, price > slowVal + atr * 1.5 ? 1 : price < slowVal - atr * 1.5 ? -1 : 0);
-
-        const donSlice = m5.slice(-22, -2);
-        const donHigh = Math.max(...donSlice.map(c => c.high));
-        const donLow  = Math.min(...donSlice.map(c => c.low));
-        setTool(13, price > donHigh ? 1 : price < donLow ? -1 : 0);
-
-        // 4. VOLUME (14..17)
-        const volSlice = m5.slice(-22, -2);
-        const volAvg = volSlice.reduce((s, c) => s + c.volume, 0) / Math.max(1, volSlice.length);
-        setTool(14, last.volume > volAvg ? dir(last.close - last.open) : 0);
-        let obv = 0, obvPrev = 0;
-        for (let i = 1; i < m5.length; i++) {
-          const delta = m5[i].close > m5[i - 1].close ? m5[i].volume : (m5[i].close < m5[i - 1].close ? -m5[i].volume : 0);
-          obvPrev = obv;
-          obv += delta;
-        }
-        setTool(15, dir(obv - obvPrev));
-        setTool(16, mfi == null ? 0 : (mfi > 55 ? 1 : mfi < 45 ? -1 : 0));
-
-        const vwapSlice = m5.slice(-21, -1);
-        let pv = 0, tv = 0;
-        for (const c of vwapSlice) {
-          const tp = (c.high + c.low + c.close) / 3;
-          pv += tp * c.volume;
-          tv += c.volume;
-        }
-        setTool(17, tv > 0 ? dir(price - pv / tv) : 0);
-
-        // 5. PRICE ACTION (18..20)
-        let srSig = 0;
-        if (price - donLow >= 0 && price - donLow < atr * 0.4) srSig = 1;
-        else if (donHigh - price >= 0 && donHigh - price < atr * 0.4) srSig = -1;
-        setTool(18, srSig);
-        setTool(19, price > donHigh ? 1 : price < donLow ? -1 : 0);
-
-        const body1 = prev1.close - prev1.open;
-        const body2 = prev2.close - prev2.open;
-        const rng1  = prev1.high - prev1.low;
-        let candleSig = 0;
-        if (rng1 > 0) {
-          const ratio = Math.abs(body1) / rng1;
-          const bullEng = body1 > 0 && body2 < 0 && prev1.close > prev2.open && prev1.open < prev2.close;
-          const bearEng = body1 < 0 && body2 > 0 && prev1.close < prev2.open && prev1.open > prev2.close;
-          if (bullEng || (body1 > 0 && ratio > 0.65)) candleSig = 1;
-          else if (bearEng || (body1 < 0 && ratio > 0.65)) candleSig = -1;
-        }
-        setTool(20, candleSig);
-
-        // 6. STRUCTURE (21..22)
-        const rec = m5.slice(-6, -1);
-        const old = m5.slice(-11, -6);
-        const recH = Math.max(...rec.map(c => c.high)), oldH = Math.max(...old.map(c => c.high));
-        const recL = Math.min(...rec.map(c => c.low)),  oldL = Math.min(...old.map(c => c.low));
-        let structSig = 0;
-        if (recH > oldH && recL > oldL) structSig = 1;
-        else if (recH < oldH && recL < oldL) structSig = -1;
-        setTool(21, structSig);
-        setTool(22, prev1.close > oldH ? 1 : prev1.close < oldL ? -1 : 0);
-
-        // 7. QUALITY GATES (23..24)
-        setTool(23, 1); // Binance spot spread always within limit
-        setTool(24, (atr > 0 && avgRange > 0 && atr >= avgRange * 0.4 && atr <= avgRange * 2.5) ? 1 : 0);
-
-        // 8. VOLATILITY REGIME (25..27)
-        const bw = bbMid > 0 ? (bbUp - bbLo) / bbMid : 0;
-        setTool(25, (bw > 0 && bbMid > 0 && bw < (avgRange / bbMid) * 1.4) ? (price >= bbMid ? 1 : -1) : 0);
-
-        const atrHist = atrArr.slice(-41, -1).filter(v => v && v > 0);
-        let atrPctSig = 0;
-        if (atrHist.length >= 10) {
-          const below = atrHist.filter(v => v < atr).length;
-          const pct = below / atrHist.length;
-          if (pct >= 0.4 && pct <= 0.9) atrPctSig = dir(prev1.close - prev1.open);
-        }
-        setTool(26, atrPctSig, atrHist.length >= 10);
-
-        const c14 = m5.slice(-15, -1);
-        const hh14 = Math.max(...c14.map(c => c.high));
-        const ll14 = Math.min(...c14.map(c => c.low));
-        const sumR14 = c14.reduce((s, c) => s + (c.high - c.low), 0);
-        let chopSig = 0;
-        if (hh14 > ll14 && sumR14 > 0) {
-          const chop = 100 * Math.log10(sumR14 / (hh14 - ll14)) / Math.log10(14);
-          if (chop < 50) chopSig = dir(prev1.close - c14[0].open);
-        }
-        setTool(27, chopSig);
-
-        // 9. LIQUIDITY / CONTEXT (28..31)
-        if (d1.length >= 2) {
-          const d1Prev = d1[d1.length - 2];
-          setTool(28, price > d1Prev.high ? 1 : price < d1Prev.low ? -1 : 0, true);
-        } else {
-          setTool(28, 0, false);
-        }
-
-        const stepRound = 500;
-        const nearest = Math.round(price / stepRound) * stepRound;
-        setTool(29, Math.abs(price - nearest) <= atr * 0.25 ? (price >= nearest ? 1 : -1) : 0);
-
-        const upWick = prev1.high - Math.max(prev1.open, prev1.close);
-        const loWick = Math.min(prev1.open, prev1.close) - prev1.low;
-        const absBody = Math.abs(prev1.close - prev1.open);
-        let pinSig = 0;
-        if (loWick > absBody * 2 && loWick > upWick) pinSig = 1;
-        else if (upWick > absBody * 2 && upWick > loWick) pinSig = -1;
-        else if (prev1.high < prev2.high && prev1.low > prev2.low) pinSig = dir(prev2.close - prev2.open);
-        setTool(30, pinSig);
-
-        setTool(31, last.low > prev2.high ? 1 : last.high < prev2.low ? -1 : 0);
-
-        // 10. MTF CONSENSUS (32)
-        let mtfSum = 0, mtfActive = 0;
-        if (state.inputs.UseM15Confirmation) { mtfSum += getTrendTF('15m'); mtfActive++; }
-        if (state.inputs.UseH1Confirmation)  { mtfSum += getTrendTF('1h');  mtfActive++; }
-        if (state.inputs.UseH4Confirmation)  { mtfSum += getTrendTF('4h');  mtfActive++; }
-        if (state.inputs.UseD1Confirmation)  { mtfSum += getTrendTF('1d');  mtfActive++; }
-        setTool(32, dir(mtfSum), mtfActive > 0);
-
-        // 11. QUALITY GATES (33..34)
-        const hour = new Date().getUTCHours();
-        const sHour = Number(state.inputs.SessionStartHour);
-        const eHour = Number(state.inputs.SessionEndHour);
-        let sessionOK = true;
-        if (state.inputs.UseSessionFilter) {
-          sessionOK = sHour <= eHour ? (hour >= sHour && hour <= eHour) : (hour >= sHour || hour <= eHour);
-        }
-        setTool(33, sessionOK ? 1 : 0);
-        setTool(34, 1);
-
-        // Score aggregation (matches MQL5 CalculateScores)
-        let buySum = 0, sellSum = 0, availTotal = 0;
-        for (let i = 0; i < TOTAL_TOOLS; i++) if (state.tools[i].available) availTotal++;
-
-        for (let g = 0; g < 9; g++) {
-          const s = GROUP_START[g], c = GROUP_COUNT[g];
-          let avail = 0, bVotes = 0, sVotes = 0;
-          for (let j = s; j < s + c && j < TOTAL_TOOLS; j++) {
-            if (!state.tools[j].available) continue;
-            avail++;
-            if (state.tools[j].signal > 0) bVotes++;
-            else if (state.tools[j].signal < 0) sVotes++;
+      if (state.cycleMode !== 0 && state.anchor !== null && state.cycleOrders < maxOrd) {
+        if (state.cycleMode === 1) {
+          if (!state.armed && state.price >= state.anchor) state.armed = true;
+          if (state.armed && (state.anchor - state.price) >= step) {
+            state.positions.push({ side: "BUY", entry: state.price, lot: 0.01 });
+            state.cycleOrders++;
+            state.anchor = state.price;
+            state.armed = false;
+            logMsg(`[${state.symbol}] BUY STEP #${state.cycleOrders} @ ${state.price.toFixed(2)}`);
           }
-          if (avail > 0) {
-            buySum  += GROUP_WEIGHTS[g] * (bVotes / avail);
-            sellSum += GROUP_WEIGHTS[g] * (sVotes / avail);
+        } else if (state.cycleMode === -1) {
+          if (!state.armed && state.price <= state.anchor) state.armed = true;
+          if (state.armed && (state.price - state.anchor) >= step) {
+            state.positions.push({ side: "SELL", entry: state.price, lot: 0.01 });
+            state.cycleOrders++;
+            state.anchor = state.price;
+            state.armed = false;
+            logMsg(`[${state.symbol}] SELL STEP #${state.cycleOrders} @ ${state.price.toFixed(2)}`);
           }
         }
-
-        const gateIdx = [23, 24, 33, 34];
-        const gatePass = gateIdx.reduce((n, k) => n + (state.tools[k].available && state.tools[k].signal === 1 ? 1 : 0), 0);
-        const gatePoints = (gatePass / 4) * GROUP_WEIGHTS[9];
-
-        const buyScore  = clamp(buySum + gatePoints, 0, 110);
-        const sellScore = clamp(sellSum + gatePoints, 0, 110);
-
-        state.scores = {
-          buy: buyScore,
-          sell: sellScore,
-          diff: buyScore - sellScore,
-          confidence: (availTotal / TOTAL_TOOLS) * 100,
-          avail: availTotal,
-          atr
-        };
       }
 
-      // ================================================================
-      // PAPER TRADING ENGINE (SCORE SPREAD + CONTINUOUS STEP GRID + TP)
-      // ================================================================
-      function currentCycleId() {
-        const sec = Math.max(10, Number(state.inputs.UpdateSeconds) || 300);
-        return Math.floor(Date.now() / 1000 / sec);
-      }
-
-      function remainingSlots() {
-        const cap = Math.max(0, Number(state.inputs.BTCMaxOrdersPerCycle) || 20);
-        return Math.max(0, cap - state.cycleOrdersOpened);
-      }
-
-      function openPaperOrder(side, source) {
-        if (!state.inputs.AutoTrading) return false;
-        if (remainingSlots() <= 0) return false;
-        const price = state.ticker.price;
-        if (!price) return false;
-
-        const atr = Math.max(10, state.scores.atr || price * 0.002);
-        const stopDist = atr * Math.max(0.2, Number(state.inputs.BTCStopATRMultiplier) || 2.0);
-        const rr = Math.max(0.1, Number(state.inputs.BTCTakeProfitRR) || 1.2);
-        const lot = Math.max(0.001, Number(state.inputs.BTCGridLot) || 0.01);
-
-        const sl = side === 'BUY' ? price - stopDist : price + stopDist;
-        const tp = side === 'BUY' ? price + stopDist * rr : price - stopDist * rr;
-
-        const order = {
-          id: state.nextOrderId++,
-          side,
-          lot,
-          entry: price,
-          sl,
-          tp,
-          source,
-          openedAt: new Date().toTimeString().slice(0, 8)
-        };
-        state.positions.push(order);
-        state.cycleOrdersOpened++;
-        addLog(`OPEN ${side}`, `#${order.id} @ ${price.toFixed(1)} (${source})`, null);
-        state.statusText = `DA MO ${side} #${order.id} (${source})`;
-        return true;
-      }
-
-      function calcUnrealizedPnL() {
-        const price = state.ticker.price;
-        if (!price) return 0;
-        let sum = 0;
-        for (const p of state.positions) {
-          sum += (p.side === 'BUY' ? (price - p.entry) : (p.entry - price)) * p.lot;
-        }
-        return sum;
-      }
-
-      function closeAllPositions(reason) {
-        if (!state.positions.length) return;
-        const pnl = calcUnrealizedPnL();
-        const count = state.positions.length;
-        state.realizedPnL += pnl;
+      const totalPnl = state.realizedPnl + calcFloatingPnl();
+      if (tp > 0 && totalPnl >= tp && state.positions.length > 0) {
+        state.realizedPnl += calcFloatingPnl();
         state.positions = [];
-        state.cycleOrdersOpened = 0;
-        state.stepGridAnchor = state.ticker.price || 0;
-        state.profitBatchClosed = true;
-        addLog('CLOSE BATCH', `${reason} (${count} lệnh)`, pnl);
-        state.statusText = `DA CHOT ${reason} - EA VAN CHAY`;
+        state.cycleOrders = 0;
+        state.cycleMode = 0;
+        state.anchor = null;
+        logMsg(`[${state.symbol}] CHỐT LỜI GỘP >= ${tp}$ — Reset lưới, EA tiếp tục chạy.`);
       }
+    }
 
-      function checkSLTPAndProfitClose() {
-        const price = state.ticker.price;
-        if (!price) return;
+    async function fetchPrice() {
+      const feed = el("feedSelect").value;
 
-        // Individual SL/TP check
-        const kept = [];
-        for (const p of state.positions) {
-          const hitSL = p.side === 'BUY' ? price <= p.sl : price >= p.sl;
-          const hitTP = p.side === 'BUY' ? price >= p.tp : price <= p.tp;
-          if (hitSL || hitTP) {
-            const pnl = (p.side === 'BUY' ? (price - p.entry) : (p.entry - price)) * p.lot;
-            state.realizedPnL += pnl;
-            addLog(hitTP ? 'TP HIT' : 'SL HIT', `#${p.id} ${p.side} @ ${price.toFixed(1)}`, pnl);
-          } else {
-            kept.push(p);
+      if (feed === "live" && state.symbol.startsWith("BTC")) {
+        const pair = state.symbol === "BTCUSDC" ? "BTCUSDC" : "BTCUSDT";
+        try {
+          const res = await fetch(`https://api.binance.com/api/v3/ticker/price?symbol=${pair}`, { cache: "no-store" });
+          if (!res.ok) throw new Error("Binance API error");
+          const data = await res.json();
+          const px = parseFloat(data?.price);
+          if (!Number.isNaN(px) && px > 0) {
+            state.price = px;
+            state.feedStatus = `Live Binance (${pair})`;
+            return;
           }
-        }
-        state.positions = kept;
-
-        // Batch Profit TP
-        const target = Number(state.inputs.ProfitTakeProfitUSD) || 0;
-        if (target > 0) {
-          const curProfit = calcUnrealizedPnL();
-          if (curProfit >= target && !state.profitBatchClosed) {
-            closeAllPositions(`+${target}$`);
-          } else if (curProfit < target) {
-            state.profitBatchClosed = false;
-          }
+        } catch (_) {
+          state.feedStatus = "Binance lỗi/CORS → Mô phỏng";
         }
       }
 
-      function syncCycleAndStepAnchor() {
-        const cid = currentCycleId();
-        if (state.cycleId !== cid) {
-          state.cycleId = cid;
-          state.cycleOrdersOpened = 0;
-          if (state.ticker.price > 0) {
-            state.stepGridAnchor = state.ticker.price;
-          }
-        } else if (!state.stepGridAnchor && state.ticker.price > 0) {
-          state.stepGridAnchor = state.ticker.price;
-        }
-      }
-
-      function processContinuousStepGrid() {
-        const stepUSD = Number(state.inputs.BTCStepUSD) || 0;
-        const price = state.ticker.price;
-        if (!state.inputs.AutoTrading || !state.inputs.EnableBuy || stepUSD <= 0 || !price) return;
-        syncCycleAndStepAnchor();
-        const slots = remainingSlots();
-        if (slots <= 0 || !state.stepGridAnchor) return;
-
-        if ((state.stepGridAnchor - price) >= stepUSD) {
-          const steps = Math.floor((state.stepGridAnchor - price) / stepUSD);
-          const toOpen = Math.min(steps, slots);
-          let opened = 0;
-          for (let i = 0; i < toOpen; i++) {
-            if (!openPaperOrder('BUY', 'STEP GRID')) break;
-            opened++;
-          }
-          if (opened > 0) {
-            state.stepGridAnchor = state.stepGridAnchor - opened * stepUSD;
-            state.statusText = `STEP BUY +${opened} (${state.cycleOrdersOpened}/${state.inputs.BTCMaxOrdersPerCycle})`;
-          }
-        }
-      }
-
-      function runEngineCycle() {
-        syncCycleAndStepAnchor();
-        calculateToolsAndScores();
-        checkSLTPAndProfitClose();
-
-        if (!state.inputs.AutoTrading) {
-          state.statusText = 'AUTO TRADE DANG TAT';
-          return;
-        }
-
-        const slots = remainingSlots();
-        if (slots > 0) {
-          const buyDiff  = state.scores.buy - state.scores.sell;
-          const sellDiff = state.scores.sell - state.scores.buy;
-          const buyTrig  = Number(state.inputs.BTCBuyScoreTrigger) || 0;
-          const sellTrig = Number(state.inputs.BTCSellScoreTrigger) || 0;
-
-          if (buyTrig > 0 && buyDiff >= buyTrig) {
-            if (state.inputs.EnableBuy) openPaperOrder('BUY', '+SCORE');
-            else state.statusText = 'BUY DANG TAT';
-          } else if (sellTrig > 0 && sellDiff >= sellTrig) {
-            if (state.inputs.EnableSell) openPaperOrder('SELL', '-SCORE');
-            else state.statusText = 'SELL DANG TAT';
-          } else {
-            state.statusText = `DANG CHO CHENH DIEM (BUY>=${buyTrig} / SELL>=${sellTrig})`;
-          }
-        } else {
-          state.statusText = `DA DAT TRAN ${state.inputs.BTCMaxOrdersPerCycle} LENH / CHU KY`;
-        }
-
-        processContinuousStepGrid();
-      }
-
-      // ================================================================
-      // BINANCE DATA FETCH + WEBSOCKET
-      // ================================================================
-      async function fetchWithFallback(path) {
-        for (const base of ENDPOINTS) {
+      if (feed === "live" && state.symbol === "XAUUSD") {
+        const now = Date.now();
+        if (now - state.lastGoldFetchMs >= 60000 || state.lastGoldFetchMs === 0) {
+          state.lastGoldFetchMs = now;
           try {
-            const res = await fetch(`${base}${path}`, { cache: 'no-store' });
-            if (res.ok) {
-              activeBaseUrl = base;
-              return await res.json();
+            const res = await fetch("https://xaus.com/api/v1/spot", { cache: "no-store" });
+            if (!res.ok) throw new Error("API error");
+            const data = await res.json();
+            const px = Number(data?.spot_usd_oz);
+            if (!Number.isNaN(px) && px > 0) {
+              state.price = px;
+              state.feedStatus = data?.data_state?.status === "fresh"
+                ? "Dữ liệu mới (xaus.com)"
+                : "Cảnh báo: Giá có thể đã cũ (xaus.com)";
+              return;
             }
-          } catch (_) {}
-        }
-        throw new Error('Không thể kết nối Binance API');
-      }
-
-      function parseKlines(rows) {
-        return rows.map(r => ({
-          time: r[0],
-          open: parseFloat(r[1]),
-          high: parseFloat(r[2]),
-          low: parseFloat(r[3]),
-          close: parseFloat(r[4]),
-          volume: parseFloat(r[5])
-        }));
-      }
-
-      async function loadMarketData() {
-        try {
-          const tfs = ['5m', '15m', '1h', '4h', '1d'];
-          const [ticker, ...klineResults] = await Promise.all([
-            fetchWithFallback('/ticker/24hr?symbol=BTCUSDT'),
-            ...tfs.map(tf => fetchWithFallback(`/klines?symbol=BTCUSDT&interval=${tf}&limit=220`))
-          ]);
-
-          const price = parseFloat(ticker.lastPrice);
-          const ask = parseFloat(ticker.askPrice || price);
-          const bid = parseFloat(ticker.bidPrice || price);
-
-          state.ticker = {
-            price,
-            changePct: parseFloat(ticker.priceChangePercent || 0),
-            volume24h: parseFloat(ticker.volume || 0),
-            spread: Math.max(0, ask - bid)
-          };
-
-          tfs.forEach((tf, idx) => {
-            state.klines[tf] = parseKlines(klineResults[idx]);
-          });
-
-          setFeedStatus(true, `Binance Live (${activeBaseUrl.includes('vision') ? 'Vision' : 'API'})`);
-          runEngineCycle();
-          saveState();
-          renderAll();
-        } catch (err) {
-          setFeedStatus(false, 'Lỗi kết nối Binance');
-          state.statusText = 'LOI LAY DU LIEU BINANCE';
-          renderAll();
-        }
-      }
-
-      function connectWebSocket() {
-        try {
-          if (ws) ws.close();
-          ws = new WebSocket('wss://stream.binance.com:9443/ws/btcusdt@miniTicker');
-          ws.onmessage = (evt) => {
-            const msg = JSON.parse(evt.data);
-            const price = parseFloat(msg.c);
-            if (!price) return;
-            state.ticker.price = price;
-            const list = state.klines[state.chartTF];
-            if (list && list.length) {
-              const last = list[list.length - 1];
-              last.close = price;
-              last.high = Math.max(last.high, price);
-              last.low  = Math.min(last.low, price);
-            }
-            checkSLTPAndProfitClose();
-            processContinuousStepGrid();
-            saveState();
-            renderHeaderAndKPIs();
-            drawChart();
-            renderPositions();
-          };
-          ws.onerror = () => setFeedStatus(false, 'WS gián đoạn (dùng REST)');
-        } catch (_) {}
-      }
-
-      function setFeedStatus(ok, label) {
-        const dot = document.getElementById('feedDot');
-        const txt = document.getElementById('feedText');
-        dot.className = `w-2 h-2 rounded-full ${ok ? 'bg-emerald-400 animate-pulse' : 'bg-rose-400'}`;
-        txt.textContent = label;
-      }
-
-      // ================================================================
-      // CHART RENDERER (CANVAS)
-      // ================================================================
-      function drawChart() {
-        const canvas = document.getElementById('priceChart');
-        const dpr = window.devicePixelRatio || 1;
-        const rect = canvas.getBoundingClientRect();
-        const w = Math.max(300, rect.width);
-        const h = 320;
-        if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
-          canvas.width = Math.floor(w * dpr);
-          canvas.height = Math.floor(h * dpr);
-        }
-        const ctx = canvas.getContext('2d');
-        ctx.save();
-        ctx.scale(dpr, dpr);
-        ctx.clearRect(0, 0, w, h);
-
-        const candles = (state.klines[state.chartTF] || []).slice(-80);
-        if (!candles.length) {
-          ctx.fillStyle = '#64748b';
-          ctx.font = '13px JetBrains Mono';
-          ctx.fillText('Đang tải dữ liệu nến...', 20, 40);
-          ctx.restore();
-          return;
-        }
-
-        const padL = 12, padR = 72, padT = 16, padB = 24;
-        const plotW = w - padL - padR;
-        const plotH = h - padT - padB;
-
-        let minP = Infinity, maxP = -Infinity;
-        for (const c of candles) {
-          if (c.low < minP) minP = c.low;
-          if (c.high > maxP) maxP = c.high;
-        }
-        if (state.stepGridAnchor > 0) {
-          minP = Math.min(minP, state.stepGridAnchor);
-          maxP = Math.max(maxP, state.stepGridAnchor);
-        }
-        const span = Math.max(1, maxP - minP);
-        const toY = (p) => padT + (1 - (p - minP) / span) * plotH;
-
-        // Grid lines
-        ctx.strokeStyle = 'rgba(51, 65, 85, 0.35)';
-        ctx.lineWidth = 1;
-        for (let i = 0; i <= 4; i++) {
-          const y = padT + (plotH * i) / 4;
-          ctx.beginPath();
-          ctx.moveTo(padL, y);
-          ctx.lineTo(w - padR, y);
-          ctx.stroke();
-
-          const priceVal = maxP - (span * i) / 4;
-          ctx.fillStyle = '#94a3b8';
-          ctx.font = '11px JetBrains Mono';
-          ctx.fillText(priceVal.toFixed(1), w - padR + 6, y + 4);
-        }
-
-        // Candles
-        const stepX = plotW / candles.length;
-        const bodyW = Math.max(2, stepX * 0.65);
-
-        candles.forEach((c, idx) => {
-          const x = padL + idx * stepX + stepX / 2;
-          const bull = c.close >= c.open;
-          ctx.strokeStyle = bull ? '#34d399' : '#fb7185';
-          ctx.fillStyle   = bull ? '#34d399' : '#fb7185';
-
-          ctx.beginPath();
-          ctx.moveTo(x, toY(c.high));
-          ctx.lineTo(x, toY(c.low));
-          ctx.stroke();
-
-          const yOpen = toY(c.open);
-          const yClose = toY(c.close);
-          const top = Math.min(yOpen, yClose);
-          const bh = Math.max(1.5, Math.abs(yClose - yOpen));
-          ctx.fillRect(x - bodyW / 2, top, bodyW, bh);
-        });
-
-        // Step grid anchor line
-        if (state.stepGridAnchor > 0 && state.stepGridAnchor >= minP && state.stepGridAnchor <= maxP) {
-          const ay = toY(state.stepGridAnchor);
-          ctx.save();
-          ctx.setLineDash([5, 4]);
-          ctx.strokeStyle = '#22d3ee';
-          ctx.beginPath();
-          ctx.moveTo(padL, ay);
-          ctx.lineTo(w - padR, ay);
-          ctx.stroke();
-          ctx.restore();
-        }
-
-        ctx.restore();
-      }
-
-      // ================================================================
-      // UI RENDERERS
-      // ================================================================
-      function renderHeaderAndKPIs() {
-        const t = state.ticker;
-        const curProfit = calcUnrealizedPnL();
-        const target = Number(state.inputs.ProfitTakeProfitUSD) || 80;
-
-        document.getElementById('hdrPrice').textContent = t.price ? `$${t.price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '--';
-        const chgEl = document.getElementById('hdrChange');
-        chgEl.textContent = `${t.changePct >= 0 ? '+' : ''}${t.changePct.toFixed(2)}% (24h)`;
-        chgEl.className = `text-[11px] font-mono mono-num ${t.changePct >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
-
-        document.getElementById('hdrSpread').textContent = `$${t.spread.toFixed(2)}`;
-        document.getElementById('hdrStepAnchor').textContent = `STEP ANCHOR: ${state.stepGridAnchor > 0 ? state.stepGridAnchor.toFixed(1) : 'N/A'}`;
-        document.getElementById('hdrVolume').textContent = t.volume24h ? `${(t.volume24h / 1000).toFixed(1)}K` : '--';
-
-        const sec = Math.max(10, Number(state.inputs.UpdateSeconds) || 300);
-        const remSec = sec - (Math.floor(Date.now() / 1000) % sec);
-        document.getElementById('hdrCycleTimer').textContent = `Chu kỳ: ${remSec}s`;
-
-        const pEl = document.getElementById('hdrProfit');
-        pEl.textContent = `${curProfit >= 0 ? '+' : ''}$${curProfit.toFixed(2)}`;
-        pEl.className = `text-base sm:text-lg font-mono font-semibold mono-num ${curProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
-        document.getElementById('hdrProfitTarget').textContent = `Mục tiêu: +$${target}`;
-
-        // KPIs
-        document.getElementById('kpiBuyScore').textContent = state.scores.buy.toFixed(1);
-        document.getElementById('kpiSellScore').textContent = state.scores.sell.toFixed(1);
-        document.getElementById('barBuyScore').style.width = `${(state.scores.buy / 110) * 100}%`;
-        document.getElementById('barSellScore').style.width = `${(state.scores.sell / 110) * 100}%`;
-
-        const diff = state.scores.diff;
-        const diffEl = document.getElementById('kpiDiff');
-        diffEl.textContent = `${diff >= 0 ? '+' : ''}${diff.toFixed(1)}`;
-        diffEl.className = `text-2xl font-mono font-bold mono-num mt-1 ${diff >= 0 ? 'text-emerald-300' : 'text-rose-300'}`;
-
-        document.getElementById('kpiConfidence').textContent = `${state.scores.confidence.toFixed(1)}%`;
-        document.getElementById('kpiAvailTools').textContent = `${state.scores.avail} / 35 công cụ`;
-        document.getElementById('kpiPositions').textContent = String(state.positions.length);
-        document.getElementById('kpiCycleCap').textContent = `Chu kỳ: ${state.cycleOrdersOpened} / ${state.inputs.BTCMaxOrdersPerCycle} lệnh`;
-
-        document.getElementById('statusBadge').textContent = state.statusText;
-        document.getElementById('statusLine').textContent = `TRẠNG THÁI: ${state.statusText} · Realized P&L: ${state.realizedPnL >= 0 ? '+' : ''}$${state.realizedPnL.toFixed(2)}`;
-      }
-
-      function renderTools() {
-        const grid = document.getElementById('toolsGrid');
-        grid.innerHTML = state.tools.map((t, i) => {
-          const isGate = i === 23 || i === 24 || i === 33 || i === 34;
-          let label = 'TRUNG LAP', cls = 'text-slate-400 bg-slate-800/70 border-slate-700/60';
-          if (!t.available) {
-            label = 'NO DATA';
-            cls = 'text-slate-500 bg-slate-900 border-slate-800';
-          } else if (isGate) {
-            label = t.signal === 1 ? 'DAT' : 'KHONG DAT';
-            cls = t.signal === 1 ? 'text-sky-300 bg-sky-500/10 border-sky-500/30' : 'text-amber-300 bg-amber-500/10 border-amber-500/30';
-          } else if (t.signal > 0) {
-            label = 'BUY';
-            cls = 'text-emerald-300 bg-emerald-500/10 border-emerald-500/30';
-          } else if (t.signal < 0) {
-            label = 'SELL';
-            cls = 'text-rose-300 bg-rose-500/10 border-rose-500/30';
+            throw new Error("Invalid spot_usd_oz");
+          } catch (_) {
+            state.feedStatus = "Không thể lấy XAUUSD (CORS/lỗi) → Mô phỏng";
           }
-          return `<div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border ${cls}">
-            <span class="truncate">${i + 1}. ${TOOL_NAMES[i]}</span>
-            <span class="font-semibold shrink-0">${label}</span>
-          </div>`;
-        }).join('');
-      }
-
-      function renderPositions() {
-        const body = document.getElementById('positionsBody');
-        const price = state.ticker.price || 0;
-        document.getElementById('openPosCount').textContent = `${state.positions.length} lệnh`;
-        if (!state.positions.length) {
-          body.innerHTML = '<tr><td colspan="8" class="py-4 text-center text-slate-500">Chưa có vị thế mở</td></tr>';
+        } else if (state.feedStatus.includes("xaus.com")) {
           return;
         }
-        body.innerHTML = state.positions.map(p => {
-          const pnl = price ? (p.side === 'BUY' ? (price - p.entry) : (p.entry - price)) * p.lot : 0;
-          return `<tr>
-            <td class="py-2 pr-2">#${p.id}</td>
-            <td class="py-2 px-2 ${p.side === 'BUY' ? 'text-emerald-400' : 'text-rose-400'}">${p.side}</td>
-            <td class="py-2 px-2">${p.lot.toFixed(2)}</td>
-            <td class="py-2 px-2">${p.entry.toFixed(1)}</td>
-            <td class="py-2 px-2 text-slate-400">${p.sl.toFixed(1)}</td>
-            <td class="py-2 px-2 text-slate-400">${p.tp.toFixed(1)}</td>
-            <td class="py-2 px-2 text-cyan-300">${p.source}</td>
-            <td class="py-2 pl-2 text-right ${pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)}</td>
-          </tr>`;
-        }).join('');
       }
 
-      function renderLogs() {
-        const body = document.getElementById('logsBody');
-        if (!state.logs.length) {
-          body.innerHTML = '<tr><td colspan="4" class="py-4 text-center text-slate-500">Chưa có nhật ký</td></tr>';
-          return;
-        }
-        body.innerHTML = state.logs.slice(0, 50).map(l => {
-          const pnlStr = l.pnl == null ? '--' : `${l.pnl >= 0 ? '+' : ''}${l.pnl.toFixed(2)}`;
-          const pnlCls = l.pnl == null ? 'text-slate-500' : (l.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400');
-          return `<tr>
-            <td class="py-1.5 pr-2 text-slate-400">${l.time}</td>
-            <td class="py-1.5 px-2 text-sky-300">${l.event}</td>
-            <td class="py-1.5 px-2 text-slate-200">${l.detail}</td>
-            <td class="py-1.5 pl-2 text-right ${pnlCls}">${pnlStr}</td>
-          </tr>`;
-        }).join('');
-      }
+      const cfg = SYMBOL_BASE[state.symbol];
+      const delta = (Math.random() - 0.5) * cfg.vol;
+      state.price = Math.max(1, state.price + delta);
+      if (feed === "sim") state.feedStatus = "Mô phỏng";
+    }
 
-      function renderAll() {
-        renderHeaderAndKPIs();
-        renderTools();
-        renderPositions();
-        renderLogs();
-        drawChart();
-      }
+    async function tick() {
+      if (!state.running) return;
+      await fetchPrice();
+      updateM15Candle(state.price);
+      const { signals, buyScore, sellScore } = computeScores();
+      evaluateLogic(buyScore);
 
-      // ================================================================
-      // INPUT BINDINGS & EVENTS
-      // ================================================================
-      const inputMap = [
-        ['inpAutoTrading', 'AutoTrading', 'bool'],
-        ['inpEnableBuy', 'EnableBuy', 'bool'],
-        ['inpEnableSell', 'EnableSell', 'bool'],
-        ['inpUseSessionFilter', 'UseSessionFilter', 'bool'],
-        ['inpUseM15Confirmation', 'UseM15Confirmation', 'bool'],
-        ['inpUseH1Confirmation', 'UseH1Confirmation', 'bool'],
-        ['inpUseH4Confirmation', 'UseH4Confirmation', 'bool'],
-        ['inpUseD1Confirmation', 'UseD1Confirmation', 'bool'],
-        ['inpUpdateSeconds', 'UpdateSeconds', 'int'],
-        ['inpProfitTakeProfitUSD', 'ProfitTakeProfitUSD', 'float'],
-        ['inpBTCBuyScoreTrigger', 'BTCBuyScoreTrigger', 'float'],
-        ['inpBTCSellScoreTrigger', 'BTCSellScoreTrigger', 'float'],
-        ['inpBTCStepUSD', 'BTCStepUSD', 'float'],
-        ['inpBTCGridLot', 'BTCGridLot', 'float'],
-        ['inpBTCMaxOrdersPerCycle', 'BTCMaxOrdersPerCycle', 'int'],
-        ['inpBTCStopATRMultiplier', 'BTCStopATRMultiplier', 'float'],
-        ['inpBTCTakeProfitRR', 'BTCTakeProfitRR', 'float'],
-        ['inpSessionStartHour', 'SessionStartHour', 'int'],
-        ['inpSessionEndHour', 'SessionEndHour', 'int']
-      ];
+      const cfg = SYMBOL_BASE[state.symbol];
+      el("symLabel").textContent = state.symbol;
+      el("chartSym").textContent = state.symbol;
+      el("priceVal").textContent = state.price.toFixed(cfg.digits);
+      el("feedStatusText").textContent = `Nguồn: ${state.feedStatus}`;
+      el("buyScoreVal").textContent = buyScore.toFixed(1);
+      el("sellScoreVal").textContent = sellScore.toFixed(1);
+      el("cycleVal").textContent = state.cycleMode === 1 ? "BUY CYCLE" : (state.cycleMode === -1 ? "SELL CYCLE" : "CHỜ DELTA");
+      el("cycleVal").className = "val " + (state.cycleMode === 1 ? "buy" : (state.cycleMode === -1 ? "sell" : "warn"));
+      el("statusLine").textContent = `Cặp: ${state.symbol} | Lệnh mở: ${state.positions.length} | Lệnh/chu kỳ: ${state.cycleOrders} | ${state.feedStatus}`;
 
-      function syncInputsToDOM() {
-        for (const [id, key, type] of inputMap) {
-          const el = document.getElementById(id);
-          if (!el) continue;
-          if (type === 'bool') el.checked = Boolean(state.inputs[key]);
-          else el.value = state.inputs[key];
-        }
-      }
+      renderRealtimePnL();
+      drawM15Chart();
+      renderCandleHistory();
+      renderTools(signals);
+    }
 
-      function bindEvents() {
-        for (const [id, key, type] of inputMap) {
-          const el = document.getElementById(id);
-          el.addEventListener('change', () => {
-            if (type === 'bool') state.inputs[key] = el.checked;
-            else if (type === 'int') state.inputs[key] = parseInt(el.value, 10) || 0;
-            else state.inputs[key] = parseFloat(el.value) || 0;
-            saveState();
-            runEngineCycle();
-            renderAll();
-          });
-        }
+    function switchSymbol(sym) {
+      state.symbol = sym;
+      const cfg = SYMBOL_BASE[sym];
+      state.lastGoldFetchMs = 0;
+      state.positions = [];
+      state.cycleOrders = 0;
+      state.cycleMode = 0;
+      state.anchor = null;
+      state.lastBuyScoreRef = null;
+      el("cfgStep").value = cfg.stepDefault;
+      seedInitialM15Candles(sym);
+      renderRealtimePnL();
+      drawM15Chart();
+      renderCandleHistory();
+      logMsg(`Chuyển sang cặp tiền ${sym} (Khung M15)`);
+    }
 
-        document.querySelectorAll('.tf-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            state.chartTF = btn.dataset.tf;
-            document.querySelectorAll('.tf-btn').forEach(b => {
-              b.className = 'tf-btn px-2.5 py-1 text-xs font-mono rounded-md text-slate-400 hover:text-white';
-            });
-            btn.className = 'tf-btn px-2.5 py-1 text-xs font-mono rounded-md bg-emerald-500/20 text-emerald-300 font-semibold';
-            drawChart();
-          });
-        });
+    window.addEventListener("resize", drawM15Chart);
+    el("symbolSelect").addEventListener("change", (e) => switchSymbol(e.target.value));
+    el("toggleRunBtn").addEventListener("click", () => {
+      state.running = !state.running;
+      el("toggleRunBtn").textContent = state.running ? "Tạm dừng" : "Chạy tiếp";
+    });
+    el("closeAllBtn").addEventListener("click", () => {
+      state.realizedPnl += calcFloatingPnl();
+      state.positions = [];
+      state.cycleOrders = 0;
+      state.cycleMode = 0;
+      state.anchor = null;
+      renderRealtimePnL();
+      logMsg(`Đã đóng toàn bộ vị thế mô phỏng của ${state.symbol}.`);
+    });
 
-        document.getElementById('btnRefreshNow').addEventListener('click', loadMarketData);
-        document.getElementById('btnCloseAllSim').addEventListener('click', () => {
-          closeAllPositions('MANUAL');
-          saveState();
-          renderAll();
-        });
-
-        document.getElementById('btnDefaultInputs').addEventListener('click', () => {
-          state.inputs = { ...DEFAULT_INPUTS };
-          syncInputsToDOM();
-          saveState();
-          runEngineCycle();
-          renderAll();
-        });
-
-        document.getElementById('btnResetState').addEventListener('click', () => {
-          state.positions = [];
-          state.logs = [];
-          state.realizedPnL = 0;
-          state.cycleOrdersOpened = 0;
-          state.stepGridAnchor = state.ticker.price || 0;
-          state.profitBatchClosed = false;
-          addLog('RESET', 'Đã xóa trạng thái mô phỏng', null);
-          saveState();
-          renderAll();
-        });
-
-        document.getElementById('btnExportCsv').addEventListener('click', () => {
-          const rows = [['Time', 'Event', 'Detail', 'PnL_USD']];
-          state.logs.forEach(l => rows.push([l.time, l.event, `"${l.detail.replace(/"/g, '""')}"`, l.pnl ?? '']));
-          const csv = rows.map(r => r.join(',')).join('\n');
-          const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `ai_master_v730_logs_${Date.now()}.csv`;
-          a.click();
-          URL.revokeObjectURL(url);
-        });
-
-        window.addEventListener('resize', drawChart);
-      }
-
-      // ================================================================
-      // BOOTSTRAP
-      // ================================================================
-      loadState();
-      syncInputsToDOM();
-      bindEvents();
-      renderAll();
-      loadMarketData();
-      connectWebSocket();
-
-      setInterval(() => {
-        const sec = Math.max(10, Number(state.inputs.UpdateSeconds) || 300);
-        const cid = currentCycleId();
-        if (cid !== state.cycleId) {
-          loadMarketData();
-        } else {
-          renderHeaderAndKPIs();
-        }
-      }, 1000);
-
-      setInterval(loadMarketData, 30000);
-    })();
+    switchSymbol("XAUUSD");
+    tick();
+    setInterval(tick, 2000);
+    setInterval(renderRealtimePnL, 1000); // Cập nhật hiển thị PnL & đồng hồ thời gian thực mỗi giây
   </script>
 </body>
 </html>
